@@ -37,6 +37,8 @@ public final class MenuApi {
 
     public static void loadMenu(Callback callback) {
 
+        if (callback == null) return;
+
         EXECUTOR.execute(() -> {
 
             HttpURLConnection connection = null;
@@ -45,57 +47,73 @@ public final class MenuApi {
                 URL url = new URL(MENU_URL);
 
                 connection = (HttpURLConnection) url.openConnection();
+
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(15000);
-                connection.setReadTimeout(20000);
+                connection.setReadTimeout(25000);
+                connection.setUseCaches(false);
+                connection.setInstanceFollowRedirects(true);
+
                 connection.setRequestProperty(
-                        "Accept", "application/json");
+                        "Accept",
+                        "application/json"
+                );
+
+                connection.setRequestProperty(
+                        "Cache-Control",
+                        "no-cache"
+                );
 
                 int status = connection.getResponseCode();
 
-                InputStream stream;
-
-                if (status >= 200 && status < 300) {
-                    stream = connection.getInputStream();
-                } else {
-                    stream = connection.getErrorStream();
-                }
+                InputStream stream =
+                        (status >= 200 && status < 300)
+                                ? connection.getInputStream()
+                                : connection.getErrorStream();
 
                 if (stream == null) {
                     throw new Exception(
-                            "The menu server returned no response.");
+                            "The menu server returned an empty response."
+                    );
                 }
 
                 StringBuilder response = new StringBuilder();
 
-                BufferedReader reader = new BufferedReader(
+                try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(
                                 stream,
                                 StandardCharsets.UTF_8
-                        )
-                );
+                        ))) {
 
-                String line;
+                    String line;
 
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
                 }
-
-                reader.close();
 
                 if (status < 200 || status >= 300) {
                     throw new Exception(
-                            "Menu request failed. HTTP " + status);
+                            "Menu server error. HTTP " + status
+                                    + ": " + response
+                    );
                 }
 
-                JSONObject root =
-                        new JSONObject(response.toString());
+                String responseText = response.toString().trim();
+
+                if (responseText.isEmpty()) {
+                    throw new Exception(
+                            "The menu server returned no menu data."
+                    );
+                }
+
+                JSONObject root = new JSONObject(responseText);
 
                 if (!root.optBoolean("success", false)) {
                     throw new Exception(
                             root.optString(
                                     "message",
-                                    "Unable to load menu."
+                                    "The server could not load the menu."
                             )
                     );
                 }
@@ -106,25 +124,34 @@ public final class MenuApi {
 
                 if (payload != null) {
                     rows = payload.optJSONArray("data");
+
+                    if (rows == null) {
+                        rows = payload.optJSONArray("items");
+                    }
                 } else {
                     rows = root.optJSONArray("data");
+
+                    if (rows == null) {
+                        rows = root.optJSONArray("items");
+                    }
                 }
 
                 if (rows == null) {
                     throw new Exception(
-                            "Invalid menu response format.");
+                            "Invalid menu response: meal list is missing."
+                    );
                 }
 
-                String currency = "NGN";
+                String currency = root.optString(
+                        "currency",
+                        "NGN"
+                );
 
                 if (payload != null) {
                     currency = payload.optString(
                             "currency",
-                            root.optString("currency", "NGN")
+                            currency
                     );
-                } else {
-                    currency = root.optString(
-                            "currency", "NGN");
                 }
 
                 List<Dish> dishes = new ArrayList<>();
@@ -133,38 +160,55 @@ public final class MenuApi {
 
                     JSONObject item = rows.optJSONObject(i);
 
-                    if (item == null) {
+                    if (item == null) continue;
+
+                    int id = item.optInt(
+                            "id",
+                            item.optInt("product_id", 0)
+                    );
+
+                    String name = item.optString(
+                            "name",
+                            item.optString("product_name", "")
+                    ).trim();
+
+                    String description = item.optString(
+                            "description",
+                            ""
+                    );
+
+                    String category = item.optString(
+                            "category_name",
+                            item.optString("category", "Menu")
+                    );
+
+                    String imageUrl = item.optString(
+                            "image_url",
+                            item.optString("image_path", "")
+                    ).trim();
+
+                    double price = item.optDouble(
+                            "price",
+                            item.optDouble("base_price", 0.0)
+                    );
+
+                    boolean available = item.optBoolean(
+                            "available",
+                            item.optBoolean("is_available", true)
+                    );
+
+                    if (id <= 0 || name.isEmpty() || price < 0) {
                         continue;
                     }
 
-                    int id = item.optInt("id", 0);
+                    if (!available) continue;
 
-                    String name =
-                            item.optString("name", "").trim();
+                    if (!imageUrl.isEmpty()
+                            && !imageUrl.startsWith("http://")
+                            && !imageUrl.startsWith("https://")) {
 
-                    String description =
-                            item.optString("description", "");
-
-                    String category =
-                            item.optString(
-                                    "category_name",
-                                    "Menu"
-                            );
-
-                    String imageUrl =
-                            item.optString("image_url", "");
-
-                    double price =
-                            item.optDouble("price", 0.0);
-
-                    boolean available =
-                            item.optBoolean("available", true);
-
-                    if (id <= 0
-                            || name.isEmpty()
-                            || price < 0
-                            || !available) {
-                        continue;
+                        imageUrl = "https://uhd.com.ng/chickennco/"
+                                + imageUrl.replaceFirst("^/+", "");
                     }
 
                     Dish dish = new Dish(
@@ -180,11 +224,21 @@ public final class MenuApi {
                     dishes.add(dish);
                 }
 
+                if (dishes.isEmpty()) {
+                    throw new Exception(
+                            "The server responded successfully but returned "
+                                    + rows.length()
+                                    + " menu records, with no valid available "
+                                    + "meals. Check the PHP menu API and database."
+                    );
+                }
+
+                final List<Dish> result = dishes;
                 final String finalCurrency = currency;
 
                 MAIN.post(() ->
                         callback.onSuccess(
-                                dishes,
+                                result,
                                 finalCurrency
                         )
                 );
@@ -193,8 +247,7 @@ public final class MenuApi {
 
                 String message = e.getMessage();
 
-                if (message == null
-                        || message.trim().isEmpty()) {
+                if (message == null || message.trim().isEmpty()) {
                     message =
                             "Unable to load menu. Check your internet connection.";
                 }
