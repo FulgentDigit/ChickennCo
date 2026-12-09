@@ -1,0 +1,14 @@
+Add these activity declarations inside the existing <application> tag in AndroidManifest.xml:
+
+<activity android:name=".LoginActivity" android:exported="false" />
+<activity android:name=".RegisterActivity" android:exported="false" />
+<activity android:name=".CheckoutActivity" android:exported="false" />
+<activity android:name=".OrderHistoryActivity" android:exported="false" />
+<activity android:name=".OrderDetailsActivity" android:exported="false" />
+<activity android:name=".MusicActivity" android:exported="false" />
+<activity android:name=".CustomOrderActivity" android:exported="false" />
+
+Also ensure this permission is above <application>:
+<uses-permission android:name="android.permission.INTERNET" />
+
+Note: Checkout intentionally rejects product ID 0. The current hardcoded MenuActivity items must be loaded from API menu products and retain their real DB IDs before API checkout will place orders.
