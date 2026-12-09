@@ -2,6 +2,7 @@ package com.fulgentbridge.chickennco;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -137,9 +138,6 @@ public class MenuActivity extends AppCompatActivity {
 
     private void loadEstimatedMenu() {
 
-        // ESTIMATED PRICES IN NIGERIAN NAIRA.
-        // Replace with confirmed restaurant prices later.
-
         menuItems.add(new MenuItemData(
                 1, "Classic Fried Chicken",
                 "Golden crispy chicken, freshly prepared.",
@@ -248,7 +246,8 @@ public class MenuActivity extends AppCompatActivity {
         ImageView logo = new ImageView(this);
         logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
 
-        loadImage(logo, "https://uhd.com.ng/chickennco/upload/about/ic_logo.jpg");
+        loadImage(logo,
+                "https://uhd.com.ng/chickennco/upload/about/ic_logo.jpg");
 
         header.addView(logo, new LinearLayout.LayoutParams(
                 dp(45), dp(45)));
@@ -505,7 +504,7 @@ public class MenuActivity extends AppCompatActivity {
         card.addView(image, new LinearLayout.LayoutParams(
                 -1, dp(185)));
 
-        loadImage(image, item.image);
+        loadImage(image, IMAGE_BASE + item.image);
 
         if (item.featured) {
 
