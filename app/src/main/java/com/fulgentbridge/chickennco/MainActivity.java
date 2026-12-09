@@ -1,606 +1,697 @@
 package com.fulgentbridge.chickennco;
 
-import android.os.Bundle;
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.app.AlertDialog;
 
-import androidx.appcompat.app.AppCompatActivity;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
 
     private final int NAVY = Color.rgb(16, 27, 50);
     private final int ORANGE = Color.rgb(241, 90, 36);
-    private final int YELLOW = Color.rgb(255, 201, 40);
+    private final int GOLD = Color.rgb(255, 201, 40);
     private final int CREAM = Color.rgb(255, 248, 239);
-    private final int TEXT = Color.rgb(32, 38, 56);
+    private final int WHITE = Color.WHITE;
+    private final int TEXT = Color.rgb(42, 43, 48);
+    private final int MUTED = Color.rgb(120, 120, 125);
 
     private LinearLayout root;
-    private LinearLayout menuContainer;
-    private TextView basketButton;
-    private TextView statusText;
-    private EditText searchInput;
+    private LinearLayout content;
+    private ExecutorService imageExecutor;
 
-    private final List<Dish> allDishes = new ArrayList<>();
-    private String selectedCategory = "All";
+    private final String BASE =
+            "https://uhd.com.ng/chickennco/";
+
+    private final String MENU_IMAGES =
+            "https://uhd.com.ng/chickennco/upload/menu/";
+
+    private static class FeaturedDish {
+        String name;
+        String description;
+        String category;
+        String image;
+        double price;
+
+        FeaturedDish(String name, String description,
+                     String category, String image, double price) {
+            this.name = name;
+            this.description = description;
+            this.category = category;
+            this.image = image;
+            this.price = price;
+        }
+    }
+
+    private final FeaturedDish[] featuredDishes = {
+            new FeaturedDish(
+                    "Classic Fried Chicken",
+                    "Crispy, juicy and freshly prepared.",
+                    "Chicken Meals",
+                    "classic-fried-chicken.jpg",
+                    8500
+            ),
+            new FeaturedDish(
+                    "Chicken & Chips",
+                    "Golden fries served with delicious chicken.",
+                    "Chicken Meals",
+                    "chicken-and-chips.jpg",
+                    9500
+            ),
+            new FeaturedDish(
+                    "Grilled Chicken",
+                    "Smoky flavour with our signature seasoning.",
+                    "Grills",
+                    "grilled-chicken.jpg",
+                    10000
+            ),
+            new FeaturedDish(
+                    "Spicy Chicken Wings",
+                    "A bold, spicy and irresistible favourite.",
+                    "Chicken Meals",
+                    "spicy-chicken-wings.jpg",
+                    7500
+            )
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(NAVY);
-        getWindow().setNavigationBarColor(NAVY);
-
-        buildHomeScreen();
-        loadMenu();
-    }
-
-    private void buildHomeScreen() {
+        imageExecutor = Executors.newFixedThreadPool(3);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(CREAM);
 
-        // PREMIUM HEADER
+        setContentView(root);
+
+        buildHomepage();
+    }
+
+    private void buildHomepage() {
+        root.removeAllViews();
+
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(false);
+
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(12), dp(18), dp(24));
+
+        scrollView.addView(content);
+
+        root.addView(scrollView,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        buildHeader();
+        buildHero();
+        buildMenuIntro();
+        buildFeaturedSection();
+        buildPromoSection();
+        buildDeveloperCredit();
+
+        buildBottomNavigation();
+    }
+
+    // --------------------------------------------------
+    // HEADER
+    // --------------------------------------------------
+
+    private void buildHeader() {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(20, 18, 20, 18);
-        header.setBackgroundColor(NAVY);
+        header.setPadding(dp(4), dp(8), dp(4), dp(14));
 
-        LinearLayout brandBox = new LinearLayout(this);
-        brandBox.setOrientation(LinearLayout.VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.ic_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
-        TextView brand = text("CHICKEN & CO", 24, YELLOW, true);
-        brandBox.addView(brand);
+        header.addView(logo,
+                new LinearLayout.LayoutParams(dp(58), dp(58)));
 
-        TextView location = text(
-                "IJEBU ODE  •  GOOD FOOD, GREAT MOMENTS",
-                10, Color.WHITE, true
-        );
-        location.setPadding(0, 5, 0, 0);
-        brandBox.addView(location);
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(dp(10), 0, 0, 0);
 
-        header.addView(brandBox, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1
-        ));
+        TextView name = text("CHICKEN & CO", 19, NAVY, true);
+        name.setLetterSpacing(0.06f);
 
-        TextView profile = text("●", 24, YELLOW, true);
-        profile.setGravity(Gravity.CENTER);
-        header.addView(profile);
+        TextView subtitle = text("GOOD FOOD. GREAT MOMENTS.", 9,
+                ORANGE, true);
+        subtitle.setLetterSpacing(0.10f);
 
-        root.addView(header);
+        brand.addView(name);
+        brand.addView(subtitle);
 
-        // SCROLLABLE HOMEPAGE
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
+        header.addView(brand,
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(18, 20, 18, 25);
+        TextView basket = text("🛒", 25, NAVY, true);
+        basket.setGravity(Gravity.CENTER);
+        basket.setBackground(roundBackground(WHITE, 16));
+        basket.setPadding(dp(12), dp(10), dp(12), dp(10));
+        basket.setOnClickListener(v -> showBasket());
 
-        TextView greeting = text(
-                "Hey, hungry?",
-                28, NAVY, true
-        );
-        content.addView(greeting);
+        header.addView(basket);
 
-        TextView subtitle = text(
-                "Your next delicious moment starts here.",
-                14, TEXT, false
-        );
-        subtitle.setPadding(0, 6, 0, 18);
-        content.addView(subtitle);
+        content.addView(header);
+    }
 
-        // SEARCH BAR
-        searchInput = new EditText(this);
-        searchInput.setSingleLine(true);
-        searchInput.setTextSize(14);
-        searchInput.setHint("Search chicken, burgers, wings...");
-        searchInput.setPadding(16, 12, 16, 12);
-        searchInput.setBackground(background(Color.WHITE, 14));
+    // --------------------------------------------------
+    // HERO SECTION
+    // --------------------------------------------------
 
-        content.addView(searchInput, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        ));
-
-        searchInput.addTextChangedListener(new android.text.TextWatcher() {
-            @Override
-            public void beforeTextChanged(
-                    CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(
-                    CharSequence s, int start, int before, int count) {
-                displayMenu();
-            }
-
-            @Override
-            public void afterTextChanged(android.text.Editable s) {}
-        });
-
-        // HERO PROMOTION
+    private void buildHero() {
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setPadding(22, 24, 22, 24);
-        hero.setBackground(background(ORANGE, 22));
+        hero.setPadding(dp(22), dp(24), dp(22), dp(24));
+        hero.setBackground(roundBackground(NAVY, 24));
 
-        TextView tag = text(
-                "🔥  THE CHICKEN & CO EXPERIENCE",
-                11, YELLOW, true
-        );
+        TextView tag = text("THE CHICKEN & CO EXPERIENCE", 10,
+                GOLD, true);
+        tag.setLetterSpacing(0.12f);
+
         hero.addView(tag);
 
-        TextView heroTitle = text(
-                "BOLD FLAVOUR.\nBIG CRAVINGS.",
-                30, Color.WHITE, true
-        );
-        heroTitle.setPadding(0, 12, 0, 8);
-        hero.addView(heroTitle);
+        TextView headline = text(
+                "Craving something\nextraordinary?",
+                29, WHITE, true);
 
-        TextView heroDescription = text(
-                "Crispy chicken, juicy burgers and irresistible bites. "
-                        + "Made fresh. Served with love.",
-                14, Color.WHITE, false
-        );
-        heroDescription.setPadding(0, 0, 0, 18);
-        hero.addView(heroDescription);
+        headline.setPadding(0, dp(14), 0, dp(8));
 
-        Button orderNow = button("EXPLORE OUR MENU  →", NAVY, Color.WHITE);
-        orderNow.setOnClickListener(v -> openMenu());
-        hero.addView(orderNow);
+        hero.addView(headline);
 
-        LinearLayout.LayoutParams heroParams =
+        TextView description = text(
+                "Freshly prepared chicken, irresistible flavours "
+                        + "and delicious meals made to make your day.",
+                14, Color.rgb(226, 230, 239), false);
+
+        description.setLineSpacing(dp(3), 1f);
+
+        hero.addView(description);
+
+        Button orderButton = button("EXPLORE OUR MENU  →",
+                ORANGE, WHITE);
+
+        LinearLayout.LayoutParams buttonParams =
                 new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-        heroParams.setMargins(0, 20, 0, 0);
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        dp(50));
 
-        content.addView(hero, heroParams);
+        buttonParams.topMargin = dp(20);
 
-        // QUICK CATEGORIES
-        TextView categoryHeading = text(
-                "WHAT ARE YOU CRAVING?",
-                20, NAVY, true
-        );
-        categoryHeading.setPadding(0, 24, 0, 12);
-        content.addView(categoryHeading);
+        hero.addView(orderButton, buttonParams);
 
-        LinearLayout categories = new LinearLayout(this);
-        categories.setOrientation(LinearLayout.HORIZONTAL);
+        orderButton.setOnClickListener(v -> openMenu());
 
-        addCategory(categories, "🍗\nChicken");
-        addCategory(categories, "🍔\nBurgers");
-        addCategory(categories, "🔥\nWings");
-        addCategory(categories, "🍟\nSides");
+        TextView bottomTag = text(
+                "🍗  CRISPY  •  JUICY  •  DELICIOUS",
+                10, GOLD, true);
 
-        content.addView(categories);
+        bottomTag.setPadding(0, dp(18), 0, 0);
 
-        // FEATURED MENU
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.setPadding(0, 25, 0, 10);
+        hero.addView(bottomTag);
 
-        TextView featuredTitle = text(
-                "POPULAR PICKS",
-                21, NAVY, true
-        );
-
-        titleRow.addView(featuredTitle,
-                new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1
-                ));
-
-        TextView viewAll = text(
-                "VIEW ALL  →", 12, ORANGE, true
-        );
-        viewAll.setOnClickListener(v -> openMenu());
-        titleRow.addView(viewAll);
-
-        content.addView(titleRow);
-
-        statusText = text(
-                "Loading our delicious menu...",
-                13, TEXT, false
-        );
-        statusText.setPadding(0, 0, 0, 8);
-        content.addView(statusText);
-
-        menuContainer = new LinearLayout(this);
-        menuContainer.setOrientation(LinearLayout.VERTICAL);
-        content.addView(menuContainer);
-
-        // SECOND PROMO
-        LinearLayout offer = new LinearLayout(this);
-        offer.setOrientation(LinearLayout.VERTICAL);
-        offer.setPadding(18, 18, 18, 18);
-        offer.setBackground(background(NAVY, 18));
-
-        TextView offerTitle = text(
-                "GOOD FOOD IS BETTER TOGETHER",
-                18, YELLOW, true
-        );
-        offer.addView(offerTitle);
-
-        TextView offerText = text(
-                "Discover our family combos and share the flavour.",
-                13, Color.WHITE, false
-        );
-        offerText.setPadding(0, 8, 0, 12);
-        offer.addView(offerText);
-
-        Button offerButton = button("DISCOVER COMBOS", ORANGE, Color.WHITE);
-        offerButton.setOnClickListener(v -> openMenu());
-        offer.addView(offerButton);
-
-        LinearLayout.LayoutParams offerParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-        offerParams.setMargins(0, 18, 0, 0);
-        content.addView(offer, offerParams);
-
-        scroll.addView(content);
-
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0, 1
-        ));
-
-        // FIXED BASKET BAR
-        basketButton = text(
-                "🛒  VIEW BASKET (0)",
-                16, Color.WHITE, true
-        );
-        basketButton.setGravity(Gravity.CENTER);
-        basketButton.setPadding(15, 16, 15, 16);
-        basketButton.setBackground(background(NAVY, 0));
-        basketButton.setOnClickListener(v -> showBasket());
-
-        root.addView(basketButton);
-
-        setContentView(root);
+        content.addView(hero);
     }
 
-    private void addCategory(LinearLayout row, String label) {
+    // --------------------------------------------------
+    // MENU INTRODUCTION
+    // --------------------------------------------------
 
-        TextView item = text(label, 13, NAVY, true);
-        item.setGravity(Gravity.CENTER);
-        item.setPadding(8, 14, 8, 14);
-        item.setBackground(background(Color.WHITE, 15));
+    private void buildMenuIntro() {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setPadding(0, dp(26), 0, dp(8));
 
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1
-                );
+        TextView eyebrow = text("MADE FRESH, SERVED WITH LOVE",
+                10, ORANGE, true);
 
-        params.setMargins(3, 0, 3, 0);
-        row.addView(item, params);
+        eyebrow.setLetterSpacing(0.10f);
 
-        item.setOnClickListener(v -> {
-            String category = label.replaceAll("[^A-Za-z]", "").trim();
+        section.addView(eyebrow);
 
-            if (category.equalsIgnoreCase("Chicken")) {
-                selectedCategory = "Chicken Meals";
-            } else if (category.equalsIgnoreCase("Burgers")) {
-                selectedCategory = "Burgers";
-            } else if (category.equalsIgnoreCase("Wings")) {
-                selectedCategory = "Wings";
-            } else {
-                selectedCategory = "Sides";
-            }
+        TextView title = text("Discover our menu", 24,
+                NAVY, true);
 
-            openMenu();
-        });
+        title.setPadding(0, dp(5), 0, dp(6));
+
+        section.addView(title);
+
+        TextView description = text(
+                "From crispy chicken favourites to satisfying "
+                        + "combos and tasty sides, there's something "
+                        + "delicious waiting for you.",
+                13, MUTED, false);
+
+        description.setLineSpacing(dp(3), 1f);
+
+        section.addView(description);
+
+        content.addView(section);
     }
 
-    private void openMenu() {
-        try {
-            Intent intent = new Intent(MainActivity.this, MenuActivity.class);
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(
-                    this,
-                    "Menu screen is not available yet.",
-                    Toast.LENGTH_SHORT
-            ).show();
+    // --------------------------------------------------
+    // FEATURED FOOD
+    // --------------------------------------------------
+
+    private void buildFeaturedSection() {
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.HORIZONTAL);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setPadding(0, dp(18), 0, dp(12));
+
+        TextView title = text("Customer favourites", 20,
+                NAVY, true);
+
+        heading.addView(title,
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView seeAll = text("VIEW ALL  →", 11,
+                ORANGE, true);
+
+        seeAll.setOnClickListener(v -> openMenu());
+
+        heading.addView(seeAll);
+
+        content.addView(heading);
+
+        for (FeaturedDish dish : featuredDishes) {
+            content.addView(createDishCard(dish));
         }
     }
 
-    private void loadMenu() {
-
-        statusText.setText("Connecting to Chicken & Co...");
-
-        ApiClient.getMenu(new ApiClient.MenuCallback() {
-
-            @Override
-            public void onSuccess(List<Dish> dishes) {
-
-                allDishes.clear();
-                allDishes.addAll(dishes);
-
-                if (dishes.isEmpty()) {
-                    statusText.setText(
-                            "Our menu is being updated. Explore the full menu."
-                    );
-                    menuContainer.removeAllViews();
-                    return;
-                }
-
-                statusText.setText(
-                        dishes.size() + " delicious items available"
-                );
-
-                displayMenu();
-            }
-
-            @Override
-            public void onError(String message) {
-
-                statusText.setText(
-                        "Menu temporarily unavailable."
-                );
-
-                Button retry = button("TRY AGAIN", ORANGE, Color.WHITE);
-                retry.setOnClickListener(v -> loadMenu());
-                menuContainer.addView(retry);
-            }
-        });
-    }
-
-    private void displayMenu() {
-
-        if (menuContainer == null) return;
-
-        menuContainer.removeAllViews();
-
-        String query = searchInput == null
-                ? ""
-                : searchInput.getText().toString()
-                .trim().toLowerCase(Locale.ROOT);
-
-        int visibleCount = 0;
-
-        for (Dish dish : allDishes) {
-
-            String name = dish.getName() == null
-                    ? ""
-                    : dish.getName().toLowerCase(Locale.ROOT);
-
-            String category = dish.getCategory() == null
-                    ? ""
-                    : dish.getCategory().toLowerCase(Locale.ROOT);
-
-            if (!query.isEmpty()
-                    && !name.contains(query)
-                    && !category.contains(query)) {
-                continue;
-            }
-
-            menuContainer.addView(createDishCard(dish));
-            visibleCount++;
-
-            if (visibleCount >= 4) break;
-        }
-
-        if (visibleCount == 0 && !allDishes.isEmpty()) {
-            TextView empty = text(
-                    "No matching items found. Try another search.",
-                    14, TEXT, false
-            );
-            empty.setPadding(0, 20, 0, 20);
-            menuContainer.addView(empty);
-        }
-    }
-
-    private View createDishCard(Dish dish) {
-
+    private View createDishCard(FeaturedDish dish) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(17, 16, 17, 16);
-        card.setBackground(background(Color.WHITE, 18));
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(10), dp(10), dp(10), dp(10));
+        card.setBackground(roundBackground(WHITE, 20));
 
-        LinearLayout.LayoutParams params =
+        LinearLayout.LayoutParams cardParams =
                 new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(145));
 
-        params.setMargins(0, 8, 0, 8);
-        card.setLayoutParams(params);
+        cardParams.bottomMargin = dp(12);
 
-        TextView category = text(
-                dish.getCategory() == null
-                        ? "CHICKEN & CO"
-                        : dish.getCategory().toUpperCase(Locale.ROOT),
-                10, ORANGE, true
-        );
-        card.addView(category);
+        ImageView image = new ImageView(this);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setBackground(roundBackground(CREAM, 15));
+        image.setClipToOutline(true);
 
-        TextView name = text(
-                dish.getName(), 19, NAVY, true
-        );
-        name.setPadding(0, 7, 0, 5);
-        card.addView(name);
+        card.addView(image,
+                new LinearLayout.LayoutParams(dp(120), dp(125)));
 
-        if (dish.getDescription() != null
-                && !dish.getDescription().trim().isEmpty()) {
+        loadImage(image, MENU_IMAGES + dish.image);
 
-            TextView description = text(
-                    dish.getDescription(), 13, TEXT, false
+        LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setPadding(dp(12), dp(4), dp(2), dp(4));
+
+        card.addView(details,
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.MATCH_PARENT, 1));
+
+        TextView category = text(dish.category.toUpperCase(),
+                9, ORANGE, true);
+
+        category.setLetterSpacing(0.06f);
+
+        details.addView(category);
+
+        TextView name = text(dish.name, 15, NAVY, true);
+        name.setPadding(0, dp(5), 0, dp(3));
+
+        details.addView(name);
+
+        TextView desc = text(dish.description, 11, MUTED, false);
+        desc.setMaxLines(2);
+
+        details.addView(desc);
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout.LayoutParams bottomParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+
+        bottomParams.topMargin = dp(8);
+
+        details.addView(bottom, bottomParams);
+
+        TextView price = text("₦" + formatPrice(dish.price),
+                16, ORANGE, true);
+
+        bottom.addView(price,
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        TextView add = text("+ ADD", 11, WHITE, true);
+        add.setGravity(Gravity.CENTER);
+        add.setPadding(dp(12), dp(9), dp(12), dp(9));
+        add.setBackground(roundBackground(ORANGE, 12));
+
+        bottom.addView(add);
+
+        add.setOnClickListener(v -> {
+            Dish item = new Dish(
+                    0,
+                    dish.name,
+                    dish.description,
+                    dish.category,
+                    MENU_IMAGES + dish.image,
+                    dish.price,
+                    true
             );
-            card.addView(description);
-        }
 
-        TextView price = text(
-                money(dish.getPrice()), 18, ORANGE, true
-        );
-        price.setPadding(0, 10, 0, 10);
-        card.addView(price);
+            CartManager.getInstance().add(item);
 
-        Button addButton = button(
-                dish.isAvailable()
-                        ? "ADD TO BASKET  +"
-                        : "CURRENTLY UNAVAILABLE",
-                ORANGE, Color.WHITE
-        );
-
-        addButton.setEnabled(dish.isAvailable());
-
-        addButton.setOnClickListener(v -> {
-            CartManager.getInstance().add(dish);
-            updateBasketButton();
-
-            Toast.makeText(
-                    this,
-                    dish.getName() + " added to basket",
-                    Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(this,
+                    dish.name + " added to basket",
+                    Toast.LENGTH_SHORT).show();
         });
 
-        card.addView(addButton);
+        card.setOnClickListener(v -> openMenu());
 
         return card;
     }
 
+    // --------------------------------------------------
+    // PROMOTIONAL SECTION
+    // --------------------------------------------------
+
+    private void buildPromoSection() {
+        LinearLayout promo = new LinearLayout(this);
+        promo.setOrientation(LinearLayout.VERTICAL);
+        promo.setPadding(dp(20), dp(20), dp(20), dp(20));
+        promo.setBackground(roundBackground(ORANGE, 22));
+
+        TextView tag = text("SHARE THE GOODNESS", 10,
+                GOLD, true);
+
+        tag.setLetterSpacing(0.10f);
+
+        promo.addView(tag);
+
+        TextView title = text(
+                "Good food is better\nwhen shared.",
+                23, WHITE, true);
+
+        title.setPadding(0, dp(8), 0, dp(8));
+
+        promo.addView(title);
+
+        TextView body = text(
+                "Make every meal a moment to remember. "
+                        + "Explore our menu and find your new favourite.",
+                13, WHITE, false);
+
+        promo.addView(body);
+
+        Button menuButton = button("ORDER YOUR FAVOURITES",
+                NAVY, WHITE);
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(48));
+
+        params.topMargin = dp(16);
+
+        promo.addView(menuButton, params);
+
+        menuButton.setOnClickListener(v -> openMenu());
+
+        LinearLayout.LayoutParams promoParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+
+        promoParams.topMargin = dp(12);
+
+        content.addView(promo, promoParams);
+    }
+
+    // --------------------------------------------------
+    // DEVELOPER CREDIT
+    // --------------------------------------------------
+
+    private void buildDeveloperCredit() {
+        LinearLayout credit = new LinearLayout(this);
+        credit.setOrientation(LinearLayout.VERTICAL);
+        credit.setGravity(Gravity.CENTER);
+        credit.setPadding(0, dp(24), 0, dp(12));
+
+        TextView label = text("APP DEVELOPMENT & SUPPORT",
+                9, MUTED, true);
+
+        label.setLetterSpacing(0.12f);
+
+        credit.addView(label);
+
+        TextView developer = text(
+                "FDC  •  +2347089364492",
+                13, NAVY, true);
+
+        developer.setPadding(0, dp(8), 0, dp(8));
+
+        credit.addView(developer);
+
+        TextView whatsapp = text(
+                "CONTACT DEVELOPER ON WHATSAPP  ↗",
+                10, ORANGE, true);
+
+        whatsapp.setLetterSpacing(0.04f);
+
+        credit.addView(whatsapp);
+
+        View.OnClickListener whatsappClick = v -> {
+            String url = "https://wa.me/2347089364492"
+                    + "?text=" + Uri.encode(
+                    "Hello FDC, I would like to make an inquiry "
+                            + "about the Chicken & Co app.");
+
+            Intent intent = new Intent(
+                    Intent.ACTION_VIEW, Uri.parse(url));
+
+            startActivity(intent);
+        };
+
+        developer.setOnClickListener(whatsappClick);
+        whatsapp.setOnClickListener(whatsappClick);
+
+        content.addView(credit);
+    }
+
+    // --------------------------------------------------
+    // BOTTOM NAVIGATION
+    // --------------------------------------------------
+
+    private void buildBottomNavigation() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER);
+        nav.setBackgroundColor(WHITE);
+        nav.setElevation(dp(12));
+        nav.setPadding(dp(6), dp(8), dp(6), dp(8));
+
+        root.addView(nav,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(68)));
+
+        addNavButton(nav, "⌂", "HOME", true,
+                this::buildHomepage);
+
+        addNavButton(nav, "☰", "MENU", false,
+                this::openMenu);
+
+        addNavButton(nav, "🛒", "BASKET", false,
+                this::showBasket);
+
+        addNavButton(nav, "●", "ABOUT", false,
+                this::openAbout);
+    }
+
+    private void addNavButton(LinearLayout nav,
+                              String icon,
+                              String label,
+                              boolean selected,
+                              Runnable action) {
+
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(0, dp(4), 0, dp(4));
+
+        nav.addView(item,
+                new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.MATCH_PARENT, 1));
+
+        TextView iconView = text(icon, 21,
+                selected ? ORANGE : NAVY, true);
+
+        iconView.setGravity(Gravity.CENTER);
+
+        item.addView(iconView);
+
+        TextView labelView = text(label, 9,
+                selected ? ORANGE : MUTED, true);
+
+        labelView.setGravity(Gravity.CENTER);
+        labelView.setPadding(0, dp(3), 0, 0);
+
+        item.addView(labelView);
+
+        item.setOnClickListener(v -> action.run());
+    }
+
+    // --------------------------------------------------
+    // BASKET
+    // --------------------------------------------------
+
     private void showBasket() {
-
-        List<CartManager.CartItem> items =
-                CartManager.getInstance().getItems();
-
-        if (items.isEmpty()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Your Basket")
-                    .setMessage(
-                            "Your basket is empty. Explore our menu "
-                                    + "and add something delicious."
-                    )
-                    .setPositiveButton("EXPLORE MENU",
-                            (dialog, which) -> openMenu())
-                    .show();
-            return;
-        }
-
-        StringBuilder summary = new StringBuilder();
-
-        for (CartManager.CartItem item : items) {
-
-            summary.append(item.getDish().getName())
-                    .append(" × ")
-                    .append(item.getQuantity())
-                    .append(" — ")
-                    .append(money(
-                            item.getDish().getPrice()
-                                    * item.getQuantity()
-                    ))
-                    .append("\n\n");
-        }
-
-        summary.append("TOTAL: ")
-                .append(money(CartManager.getInstance().getTotal()));
+        int count = CartManager.getInstance().getItemCount();
+        double total = CartManager.getInstance().getTotal();
 
         new AlertDialog.Builder(this)
                 .setTitle("Your Basket")
-                .setMessage(summary.toString())
-                .setPositiveButton("CONTINUE SHOPPING",
+                .setMessage(
+                        "Items: " + count
+                                + "\n\nTotal: ₦" + formatPrice(total)
+                                + "\n\nContinue shopping to add more "
+                                + "delicious meals.")
+                .setPositiveButton("EXPLORE MENU",
                         (dialog, which) -> openMenu())
-                .setNeutralButton("CLEAR BASKET", (dialog, which) -> {
-                    CartManager.getInstance().clear();
-                    updateBasketButton();
-
-                    Toast.makeText(
-                            this,
-                            "Basket cleared",
-                            Toast.LENGTH_SHORT
-                    ).show();
-                })
+                .setNegativeButton("CLOSE", null)
                 .show();
     }
 
-    private void updateBasketButton() {
+    // --------------------------------------------------
+    // NAVIGATION
+    // --------------------------------------------------
 
-        if (basketButton == null) return;
-
-        basketButton.setText(
-                "🛒  VIEW BASKET ("
-                        + CartManager.getInstance().getItemCount()
-                        + ")"
-        );
+    private void openMenu() {
+        startActivity(new Intent(this, MenuActivity.class));
     }
 
-    private Button button(String value, int bgColor, int textColor) {
-
-        Button button = new Button(this);
-        button.setText(value);
-        button.setTextSize(13);
-        button.setAllCaps(false);
-        button.setTypeface(null, Typeface.BOLD);
-        button.setTextColor(textColor);
-        button.setPadding(12, 10, 12, 10);
-
-        button.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(bgColor)
-        );
-
-        return button;
+    private void openAbout() {
+        startActivity(new Intent(this, AboutActivity.class));
     }
 
-    private TextView text(
-            String value, float size, int color, boolean bold) {
+    // --------------------------------------------------
+    // IMAGE LOADING
+    // --------------------------------------------------
 
+    private void loadImage(ImageView image, String imageUrl) {
+        imageExecutor.execute(() -> {
+            try {
+                URL url = new URL(imageUrl);
+
+                Bitmap bitmap = BitmapFactory.decodeStream(
+                        url.openConnection().getInputStream());
+
+                if (bitmap != null) {
+                    runOnUiThread(() -> image.setImageBitmap(bitmap));
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    // --------------------------------------------------
+    // UI HELPERS
+    // --------------------------------------------------
+
+    private TextView text(String value, int size,
+                          int color, boolean bold) {
         TextView view = new TextView(this);
+
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
 
         if (bold) {
-            view.setTypeface(null, Typeface.BOLD);
+            view.setTypeface(
+                    Typeface.create("sans-serif", Typeface.BOLD));
+        } else {
+            view.setTypeface(
+                    Typeface.create("sans-serif", Typeface.NORMAL));
         }
 
         return view;
     }
 
-    private GradientDrawable background(int color, int radius) {
+    private Button button(String value,
+                         int backgroundColor,
+                         int textColor) {
 
+        Button button = new Button(this);
+
+        button.setText(value);
+        button.setTextSize(12);
+        button.setTextColor(textColor);
+        button.setTypeface(
+                Typeface.create("sans-serif", Typeface.BOLD));
+        button.setAllCaps(false);
+        button.setPadding(dp(18), 0, dp(18), 0);
+
+        button.setBackground(roundBackground(backgroundColor, 14));
+
+        return button;
+    }
+
+    private GradientDrawable roundBackground(int color,
+                                             int radius) {
         GradientDrawable drawable = new GradientDrawable();
+
         drawable.setColor(color);
-        drawable.setCornerRadius(radius);
+        drawable.setCornerRadius(dp(radius));
 
         return drawable;
     }
 
-    private String money(double amount) {
+    private int dp(float value) {
+        return (int) (value * getResources()
+                .getDisplayMetrics().density);
+    }
 
-        return "₦" + NumberFormat.getNumberInstance(
-                Locale.US
-        ).format(amount);
+    private String formatPrice(double value) {
+        return String.format("%,.0f", value);
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
+    protected void onDestroy() {
+        super.onDestroy();
 
-        if (basketButton != null) {
-            updateBasketButton();
+        if (imageExecutor != null) {
+            imageExecutor.shutdownNow();
         }
     }
 }
