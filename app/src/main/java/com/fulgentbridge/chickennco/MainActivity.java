@@ -11,7 +11,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -127,7 +126,6 @@ public class MainActivity extends Activity {
 
         buildHomepage();
 
-        // Resolve actual product IDs from the online menu.
         loadFeaturedProductIds();
     }
 
@@ -551,12 +549,18 @@ public class MainActivity extends Activity {
 
         new Thread(() -> {
             try {
-                String response = ApiClient.request(
-                        this, "menu.php", "GET", null, false);
 
-                JSONObject result = new JSONObject(response);
+                // ApiClient.request() returns JSONObject.
+                JSONObject result = ApiClient.request(
+                        this,
+                        "menu.php",
+                        "GET",
+                        null,
+                        false
+                );
 
-                if (!result.optBoolean("success", false)) {
+                if (result == null
+                        || !result.optBoolean("success", false)) {
                     return;
                 }
 
@@ -570,25 +574,39 @@ public class MainActivity extends Activity {
 
                     JSONObject product = data.optJSONObject(i);
 
-                    if (product == null) continue;
+                    if (product == null) {
+                        continue;
+                    }
 
                     int id = product.optInt("id", 0);
-                    String name = product.optString("name", "");
+
+                    String name = product.optString(
+                            "name", "").trim();
+
                     String category = product.optString(
                             "category_name", "Menu");
 
-                    if (id <= 0 || name.trim().isEmpty()) continue;
+                    if (id <= 0 || name.isEmpty()) {
+                        continue;
+                    }
 
                     for (FeaturedDish dish : dishes) {
 
-                        if (dish.name.equalsIgnoreCase(name.trim())) {
+                        if (dish.name.equalsIgnoreCase(name)) {
                             dish.productId = id;
                             dish.productCategory = category;
+                            break;
                         }
                     }
                 }
 
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+
+                android.util.Log.e(
+                        "ChickenCo",
+                        "Failed to load featured product IDs",
+                        e
+                );
             }
         }).start();
     }
@@ -596,6 +614,7 @@ public class MainActivity extends Activity {
     private void addDish(FeaturedDish dish) {
 
         if (dish.productId <= 0) {
+
             Toast.makeText(
                     this,
                     "Please select this meal from the live menu.",
@@ -711,7 +730,7 @@ public class MainActivity extends Activity {
     }
 
     // ==================================================
-    // NEW SERVICES SECTION
+    // SERVICES SECTION
     // ==================================================
 
     private void buildServicesSection() {
@@ -744,28 +763,28 @@ public class MainActivity extends Activity {
                 "📦",
                 "MY ORDERS",
                 "View your previous orders and track order details.",
-                () -> openOrders());
+                this::openOrders);
 
         addServiceCard(
                 section,
                 "🎉",
                 "CUSTOM ORDER",
                 "Request special meals for celebrations and events.",
-                () -> openCustomOrder());
+                this::openCustomOrder);
 
         addServiceCard(
                 section,
                 "🎵",
                 "RESTAURANT MUSIC",
                 "Explore the music available from Chicken & Co.",
-                () -> openMusic());
+                this::openMusic);
 
         addServiceCard(
                 section,
                 "👤",
                 "MY ACCOUNT",
                 "Sign in, create an account or manage your profile.",
-                () -> showAccount());
+                this::showAccount);
     }
 
     private void addServiceCard(
@@ -1126,7 +1145,12 @@ public class MainActivity extends Activity {
                     });
                 }
 
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e(
+                        "ChickenCo",
+                        "Image loading failed: " + imageUrl,
+                        e
+                );
             } finally {
                 if (connection != null) {
                     connection.disconnect();
