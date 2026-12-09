@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <color name="chicken_navy">#101B32</color>
+    <color name="chicken_orange">#F15A24</color>
+    <color name="chicken_yellow">#FFC928</color>
+    <color name="chicken_cream">#FFF8EF</color>
+    <color name="chicken_white">#FFFFFF</color>
+    <color name="chicken_text">#202638</color>
+
+    <style name="ChickenCoTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/chicken_navy</item>
+        <item name="colorPrimaryVariant">@color/chicken_navy</item>
+        <item name="colorSecondary">@color/chicken_orange</item>
+        <item name="android:colorAccent">@color/chicken_orange</item>
+        <item name="android:statusBarColor">@color/chicken_navy</item>
+        <item name="android:navigationBarColor">@color/chicken_navy</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/chicken_cream</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+
+</resources>
