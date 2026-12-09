@@ -35,6 +35,37 @@
             android:name=".AboutActivity"
             android:exported="false" />
 
+        <!-- Authentication -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".RegisterActivity"
+            android:exported="false" />
+
+        <!-- Ordering and Checkout -->
+        <activity
+            android:name=".CheckoutActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OrderHistoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".OrderDetailsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".CustomOrderActivity"
+            android:exported="false" />
+
+        <!-- Restaurant Music -->
+        <activity
+            android:name=".MusicActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
