@@ -1,82 +1,121 @@
 package com.fulgentbridge.chickennco;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class CartManager {
 
-    public static class CartItem {
-        private final Dish dish;
-        private int quantity;
+    private static CartManager instance;
 
-        CartItem(Dish dish) {
-            this.dish = dish;
-            this.quantity = 1;
+    private final ArrayList<Dish> cartItems = new ArrayList<>();
+
+    private CartManager() {
+    }
+
+    public static synchronized CartManager getInstance() {
+        if (instance == null) {
+            instance = new CartManager();
         }
-
-        public Dish getDish() { return dish; }
-        public int getQuantity() { return quantity; }
-        public void setQuantity(int quantity) { this.quantity = quantity; }
+        return instance;
     }
 
-    private static final CartManager INSTANCE = new CartManager();
-    private final List<CartItem> items = new ArrayList<>();
-
-    private CartManager() {}
-
-    public static CartManager getInstance() {
-        return INSTANCE;
-    }
-
+    // Add a dish to the basket
     public synchronized void add(Dish dish) {
-        for (CartItem item : items) {
-            if (item.getDish().getId() == dish.getId()) {
-                item.setQuantity(item.getQuantity() + 1);
-                return;
-            }
-        }
-        items.add(new CartItem(dish));
-    }
-
-    public synchronized void remove(int dishId) {
-        items.removeIf(item -> item.getDish().getId() == dishId);
-    }
-
-    public synchronized void updateQuantity(int dishId, int quantity) {
-        if (quantity <= 0) {
-            remove(dishId);
-            return;
-        }
-
-        for (CartItem item : items) {
-            if (item.getDish().getId() == dishId) {
-                item.setQuantity(quantity);
-                return;
-            }
+        if (dish != null) {
+            cartItems.add(dish);
         }
     }
 
-    public synchronized List<CartItem> getItems() {
-        return new ArrayList<>(items);
+    // Return all basket items
+    public synchronized List<Dish> getItems() {
+        return Collections.unmodifiableList(
+                new ArrayList<>(cartItems)
+        );
     }
 
+    // Number of items in basket
     public synchronized int getItemCount() {
-        int count = 0;
-        for (CartItem item : items) {
-            count += item.getQuantity();
-        }
-        return count;
+        return cartItems.size();
     }
 
+    // Calculate basket total
     public synchronized double getTotal() {
-        double total = 0;
-        for (CartItem item : items) {
-            total += item.getDish().getPrice() * item.getQuantity();
+        double total = 0.0;
+
+        for (Dish dish : cartItems) {
+            total += getDishPrice(dish);
         }
+
         return total;
     }
 
+    // Remove a dish by its position
+    public synchronized void removeAt(int position) {
+        if (position >= 0 && position < cartItems.size()) {
+            cartItems.remove(position);
+        }
+    }
+
+    // Remove a specific dish instance
+    public synchronized void remove(Dish dish) {
+        cartItems.remove(dish);
+    }
+
+    // Empty the basket
     public synchronized void clear() {
-        items.clear();
+        cartItems.clear();
+    }
+
+    // Read the price from Dish.java without assuming
+    // whether the price field or getter is public.
+    private double getDishPrice(Dish dish) {
+
+        if (dish == null) {
+            return 0.0;
+        }
+
+        String[] getterNames = {
+                "getPrice",
+                "getUnitPrice",
+                "price"
+        };
+
+        for (String getterName : getterNames) {
+            try {
+                Method method = dish.getClass().getMethod(getterName);
+                Object value = method.invoke(dish);
+
+                if (value instanceof Number) {
+                    return ((Number) value).doubleValue();
+                }
+
+            } catch (Exception ignored) {
+            }
+        }
+
+        String[] fieldNames = {
+                "price",
+                "unitPrice"
+        };
+
+        for (String fieldName : fieldNames) {
+            try {
+                Field field = dish.getClass().getDeclaredField(fieldName);
+                field.setAccessible(true);
+
+                Object value = field.get(dish);
+
+                if (value instanceof Number) {
+                    return ((Number) value).doubleValue();
+                }
+
+            } catch (Exception ignored) {
+            }
+        }
+
+        return 0.0;
     }
 }
