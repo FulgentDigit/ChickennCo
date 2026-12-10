@@ -1,6 +1,7 @@
 package com.fulgentbridge.chickennco;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -50,7 +51,6 @@ public class MusicActivity extends Activity {
     }
 
     void buildHeader() {
-
         TextView brand = new TextView(this);
         brand.setText("CHICKEN & CO.");
         brand.setTextSize(13);
@@ -121,20 +121,15 @@ public class MusicActivity extends Activity {
         );
 
         LinearLayout.LayoutParams progressParams =
-                new LinearLayout.LayoutParams(
-                        dp(40),
-                        dp(40)
-                );
+                new LinearLayout.LayoutParams(dp(40), dp(40));
 
         progressParams.gravity = Gravity.CENTER;
         list.addView(progress, progressParams);
     }
 
     void load() {
-
         new Thread(() -> {
             try {
-
                 JSONObject response = ApiClient.request(
                         this,
                         "music.php",
@@ -146,7 +141,6 @@ public class MusicActivity extends Activity {
                 JSONArray tracks = response.optJSONArray("data");
 
                 runOnUiThread(() -> {
-
                     progress.setVisibility(View.GONE);
 
                     if (tracks == null || tracks.length() == 0) {
@@ -155,7 +149,6 @@ public class MusicActivity extends Activity {
                     }
 
                     for (int i = 0; i < tracks.length(); i++) {
-
                         JSONObject track = tracks.optJSONObject(i);
 
                         if (track == null) continue;
@@ -168,7 +161,6 @@ public class MusicActivity extends Activity {
                 });
 
             } catch (Exception e) {
-
                 runOnUiThread(() -> {
                     progress.setVisibility(View.GONE);
                     showEmpty("Unable to load music.\n" +
@@ -192,7 +184,6 @@ public class MusicActivity extends Activity {
     }
 
     void addTrack(int id, String name) {
-
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -226,8 +217,11 @@ public class MusicActivity extends Activity {
         info.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout.LayoutParams infoParams =
-                new LinearLayout.LayoutParams(0,
-                        LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+                new LinearLayout.LayoutParams(
+                        0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        1
+                );
 
         card.addView(info, infoParams);
 
@@ -262,13 +256,11 @@ public class MusicActivity extends Activity {
     }
 
     void play(int id, String name, Button button) {
-
         button.setEnabled(false);
         button.setText("...");
 
         new Thread(() -> {
             try {
-
                 JSONObject response = ApiClient.request(
                         this,
                         "music_track.php?id=" + id,
@@ -280,7 +272,6 @@ public class MusicActivity extends Activity {
                 String url = response.optString("url");
 
                 runOnUiThread(() -> {
-
                     button.setEnabled(true);
                     button.setText("PLAY");
 
@@ -296,7 +287,6 @@ public class MusicActivity extends Activity {
                 });
 
             } catch (Exception e) {
-
                 runOnUiThread(() -> {
                     button.setEnabled(true);
                     button.setText("PLAY");
@@ -314,7 +304,6 @@ public class MusicActivity extends Activity {
     }
 
     void showTrackDialog(String name, String url) {
-
         new AlertDialog.Builder(this)
                 .setTitle(name)
                 .setMessage(
@@ -326,7 +315,6 @@ public class MusicActivity extends Activity {
     }
 
     void showEmpty(String message) {
-
         TextView text = new TextView(this);
         text.setText(message);
         text.setTextSize(14);
@@ -339,16 +327,13 @@ public class MusicActivity extends Activity {
     }
 
     GradientDrawable round(int color, int radius) {
-
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
-
         return drawable;
     }
 
     int dp(float value) {
-
         return (int) (
                 value * getResources().getDisplayMetrics().density + 0.5f
         );
