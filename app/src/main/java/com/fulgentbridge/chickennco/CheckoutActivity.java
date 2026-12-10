@@ -22,7 +22,6 @@ public class CheckoutActivity extends Activity {
 
     private static final int BG = 0xfff8f4ef;
     private static final int BURGUNDY = 0xff650d24;
-    private static final int DARK = 0xff25020a;
     private static final int GOLD = 0xffdeae5b;
     private static final int TEXT = 0xff30252a;
     private static final int MUTED = 0xff80747a;
@@ -32,7 +31,6 @@ public class CheckoutActivity extends Activity {
     private EditText note;
     private TextView totalView;
     private Button placeOrderButton;
-    private ProgressBar progressBar;
 
     private JSONArray orderItems;
     private double subtotal;
@@ -40,7 +38,6 @@ public class CheckoutActivity extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         buildScreen();
     }
 
@@ -57,7 +54,6 @@ public class CheckoutActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        // Header
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -69,36 +65,25 @@ public class CheckoutActivity extends Activity {
         back.setGravity(Gravity.CENTER);
         back.setPadding(dp(8), 0, dp(12), 0);
         header.addView(back);
-
         back.setOnClickListener(v -> finish());
 
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = new TextView(this);
-        title.setText("Checkout");
-        title.setTextSize(26);
+        TextView title = text("Checkout", 26, BURGUNDY);
         title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(BURGUNDY);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Complete your order");
-        subtitle.setTextSize(13);
-        subtitle.setTextColor(MUTED);
+        TextView subtitle = text("Complete your order", 13, MUTED);
 
         heading.addView(title);
         heading.addView(subtitle);
-
         header.addView(heading);
         root.addView(header);
 
         addSpace(root, 22);
 
-        // Order summary card
         LinearLayout summaryCard = card(root);
-
-        TextView summaryTitle = sectionTitle("YOUR ORDER");
-        summaryCard.addView(summaryTitle);
+        summaryCard.addView(sectionTitle("YOUR ORDER"));
 
         List<Dish> items = CartManager.getInstance().getUniqueItems();
 
@@ -107,8 +92,9 @@ public class CheckoutActivity extends Activity {
 
         if (items == null || items.isEmpty()) {
 
-            TextView empty = text("Your basket is empty.", 15, MUTED);
-            summaryCard.addView(empty);
+            summaryCard.addView(
+                    text("Your basket is empty.", 15, MUTED)
+            );
 
             Button menuButton = new Button(this);
             menuButton.setText("BROWSE MENU");
@@ -124,12 +110,8 @@ public class CheckoutActivity extends Activity {
 
         for (Dish dish : items) {
 
-            int quantity = CartManager.getInstance()
-                    .getQuantity(dish);
-
-            if (quantity <= 0) {
-                quantity = 1;
-            }
+            int quantity = CartManager.getInstance().getQuantity(dish);
+            if (quantity <= 0) quantity = 1;
 
             double itemTotal = dish.getPrice() * quantity;
             subtotal += itemTotal;
@@ -147,7 +129,6 @@ public class CheckoutActivity extends Activity {
                 item.put("product_id", dish.getId());
                 item.put("quantity", quantity);
                 orderItems.put(item);
-
             } catch (Exception ignored) {
             }
         }
@@ -159,11 +140,7 @@ public class CheckoutActivity extends Activity {
         TextView subtotalLabel = text("Subtotal", 16, TEXT);
         subtotalLabel.setTypeface(null, Typeface.BOLD);
 
-        totalView = text(
-                formatMoney(subtotal),
-                19,
-                BURGUNDY
-        );
+        totalView = text(formatMoney(subtotal), 19, BURGUNDY);
         totalView.setTypeface(null, Typeface.BOLD);
 
         subtotalRow.addView(subtotalLabel,
@@ -174,27 +151,17 @@ public class CheckoutActivity extends Activity {
                 ));
 
         subtotalRow.addView(totalView);
-
         summaryCard.addView(subtotalRow);
 
         addSpace(root, 20);
 
-        // Delivery information
         LinearLayout deliveryCard = card(root);
-
-        deliveryCard.addView(
-                sectionTitle("DELIVERY INFORMATION")
-        );
+        deliveryCard.addView(sectionTitle("DELIVERY INFORMATION"));
 
         addSpace(deliveryCard, 8);
 
-        TextView addressLabel = text(
-                "Delivery address",
-                14,
-                TEXT
-        );
+        TextView addressLabel = text("Delivery address", 14, TEXT);
         addressLabel.setTypeface(null, Typeface.BOLD);
-
         deliveryCard.addView(addressLabel);
 
         address = new EditText(this);
@@ -219,13 +186,8 @@ public class CheckoutActivity extends Activity {
 
         addSpace(deliveryCard, 18);
 
-        TextView noteLabel = text(
-                "Customer note (optional)",
-                14,
-                TEXT
-        );
+        TextView noteLabel = text("Customer note (optional)", 14, TEXT);
         noteLabel.setTypeface(null, Typeface.BOLD);
-
         deliveryCard.addView(noteLabel);
 
         note = new EditText(this);
@@ -250,9 +212,7 @@ public class CheckoutActivity extends Activity {
 
         addSpace(root, 20);
 
-        // Payment card
         LinearLayout paymentCard = card(root);
-
         paymentCard.addView(sectionTitle("PAYMENT METHOD"));
 
         addSpace(paymentCard, 12);
@@ -267,11 +227,7 @@ public class CheckoutActivity extends Activity {
         paymentInfo.setOrientation(LinearLayout.VERTICAL);
         paymentInfo.setPadding(dp(12), 0, 0, 0);
 
-        TextView paymentName = text(
-                "Cash on Delivery",
-                16,
-                TEXT
-        );
+        TextView paymentName = text("Cash on Delivery", 16, TEXT);
         paymentName.setTypeface(null, Typeface.BOLD);
 
         TextView paymentDesc = text(
@@ -300,20 +256,14 @@ public class CheckoutActivity extends Activity {
 
         addSpace(root, 24);
 
-        // Place order button
         placeOrderButton = new Button(this);
         placeOrderButton.setText("PLACE ORDER");
         placeOrderButton.setTextColor(WHITE);
         placeOrderButton.setTextSize(16);
         placeOrderButton.setTypeface(null, Typeface.BOLD);
         placeOrderButton.setAllCaps(false);
-        placeOrderButton.setBackground(
-                rounded(BURGUNDY, 14, BURGUNDY)
-        );
-
-        placeOrderButton.setPadding(
-                dp(16), dp(15), dp(16), dp(15)
-        );
+        placeOrderButton.setBackground(rounded(BURGUNDY, 14, BURGUNDY));
+        placeOrderButton.setPadding(dp(16), dp(15), dp(16), dp(15));
 
         root.addView(placeOrderButton,
                 new LinearLayout.LayoutParams(
@@ -321,9 +271,7 @@ public class CheckoutActivity extends Activity {
                         dp(58)
                 ));
 
-        placeOrderButton.setOnClickListener(
-                v -> placeOrder()
-        );
+        placeOrderButton.setOnClickListener(v -> placeOrder());
 
         addSpace(root, 12);
 
@@ -337,22 +285,8 @@ public class CheckoutActivity extends Activity {
         root.addView(footer);
     }
 
+    // GUEST CHECKOUT: Login is optional.
     private void placeOrder() {
-
-        if (ApiClient.token(this).isEmpty()) {
-
-            Toast.makeText(
-                    this,
-                    "Please sign in first",
-                    Toast.LENGTH_LONG
-            ).show();
-
-            startActivity(
-                    new Intent(this, LoginActivity.class)
-            );
-
-            return;
-        }
 
         if (orderItems == null || orderItems.length() == 0) {
 
@@ -369,8 +303,7 @@ public class CheckoutActivity extends Activity {
 
             JSONObject item = orderItems.optJSONObject(i);
 
-            if (item == null ||
-                    item.optInt("product_id") <= 0) {
+            if (item == null || item.optInt("product_id") <= 0) {
 
                 Toast.makeText(
                         this,
@@ -382,17 +315,13 @@ public class CheckoutActivity extends Activity {
             }
         }
 
-        String deliveryAddress =
-                address.getText().toString().trim();
+        String deliveryAddress = address.getText().toString().trim();
 
         if (deliveryAddress.isEmpty()) {
-
             address.setError("Delivery address required");
             address.requestFocus();
             return;
         }
-
-        setLoading(true);
 
         try {
 
@@ -400,12 +329,14 @@ public class CheckoutActivity extends Activity {
 
             body.put("items", orderItems);
             body.put("delivery_address", deliveryAddress);
-            body.put(
-                    "customer_note",
-                    note.getText().toString().trim()
-            );
+            body.put("customer_note", note.getText().toString().trim());
             body.put("delivery_fee", 0);
             body.put("payment_method", "cash");
+
+            setLoading(true);
+
+            // Include authentication only if the customer is signed in.
+            boolean authenticated = !ApiClient.token(this).isEmpty();
 
             new Thread(() -> {
 
@@ -416,7 +347,7 @@ public class CheckoutActivity extends Activity {
                             "order_create.php",
                             "POST",
                             body,
-                            true
+                            authenticated
                     );
 
                     int orderId = response.optInt("order_id");
@@ -431,10 +362,8 @@ public class CheckoutActivity extends Activity {
                                 .setTitle("Order Placed!")
                                 .setMessage(
                                         "Your order has been placed successfully.\n\n"
-                                                + "Order ID: "
-                                                + orderId
-                                                + "\n\n"
-                                                + "Thank you for choosing Chicken & Co."
+                                                + "Order ID: " + orderId
+                                                + "\n\nThank you for choosing Chicken & Co."
                                 )
                                 .setCancelable(false)
                                 .setPositiveButton(
@@ -482,9 +411,7 @@ public class CheckoutActivity extends Activity {
                 loading ? "PLACING ORDER..." : "PLACE ORDER"
         );
 
-        placeOrderButton.setAlpha(
-                loading ? 0.65f : 1f
-        );
+        placeOrderButton.setAlpha(loading ? 0.65f : 1f);
     }
 
     private void addOrderRow(
@@ -513,12 +440,7 @@ public class CheckoutActivity extends Activity {
         details.addView(itemName);
         details.addView(itemDetails);
 
-        TextView amount = text(
-                formatMoney(itemTotal),
-                15,
-                BURGUNDY
-        );
-
+        TextView amount = text(formatMoney(itemTotal), 15, BURGUNDY);
         amount.setTypeface(null, Typeface.BOLD);
 
         row.addView(details,
@@ -537,7 +459,6 @@ public class CheckoutActivity extends Activity {
                 );
 
         params.topMargin = dp(12);
-
         parent.addView(row, params);
     }
 
@@ -546,9 +467,7 @@ public class CheckoutActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(18), dp(16), dp(18));
-        card.setBackground(
-                rounded(WHITE, 16, 0xffeee4de)
-        );
+        card.setBackground(rounded(WHITE, 16, 0xffeee4de));
 
         parent.addView(card,
                 new LinearLayout.LayoutParams(
@@ -566,11 +485,7 @@ public class CheckoutActivity extends Activity {
         return title;
     }
 
-    private TextView text(
-            String value,
-            int size,
-            int color
-    ) {
+    private TextView text(String value, int size, int color) {
 
         TextView view = new TextView(this);
         view.setText(value);
@@ -604,10 +519,7 @@ public class CheckoutActivity extends Activity {
         parent.addView(divider, params);
     }
 
-    private void addSpace(
-            LinearLayout parent,
-            int height
-    ) {
+    private void addSpace(LinearLayout parent, int height) {
 
         View space = new View(this);
 
@@ -624,8 +536,7 @@ public class CheckoutActivity extends Activity {
             int strokeColor
     ) {
 
-        GradientDrawable drawable =
-                new GradientDrawable();
+        GradientDrawable drawable = new GradientDrawable();
 
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
@@ -639,11 +550,7 @@ public class CheckoutActivity extends Activity {
 
     private String formatMoney(double amount) {
 
-        return String.format(
-                Locale.US,
-                "₦%,.2f",
-                amount
-        );
+        return String.format(Locale.US, "₦%,.2f", amount);
     }
 
     private int dp(float value) {
