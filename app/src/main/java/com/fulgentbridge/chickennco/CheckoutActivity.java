@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,6 +18,8 @@ import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLEncoder;
 import java.util.List;
 import java.util.Locale;
@@ -35,7 +39,9 @@ public class CheckoutActivity extends Activity {
     private EditText address, area, note;
 
     private RadioGroup fulfilmentGroup;
+    private RadioButton deliveryOption, pickupOption;
     private LinearLayout deliveryFields;
+    private LinearLayout orderSummaryCard;
 
     private TextView deliveryFeeView, totalView;
     private Button placeOrderButton;
@@ -44,7 +50,6 @@ public class CheckoutActivity extends Activity {
     private JSONArray whatsappItems;
 
     private double subtotal;
-
     private boolean isPickup = false;
 
     @Override
@@ -91,119 +96,8 @@ public class CheckoutActivity extends Activity {
         addSpace(root, 22);
 
         // ORDER SUMMARY
-        LinearLayout summaryCard = card(root);
-        summaryCard.addView(sectionTitle("YOUR ORDER"));
-
-        List<Dish> items = CartManager.getInstance().getUniqueItems();
-
-        orderItems = new JSONArray();
-        whatsappItems = new JSONArray();
-        subtotal = 0;
-
-        if (items == null || items.isEmpty()) {
-
-            summaryCard.addView(text("Your basket is empty.", 15, MUTED));
-
-            Button menuButton = new Button(this);
-            menuButton.setText("BROWSE MENU");
-            summaryCard.addView(menuButton);
-
-            menuButton.setOnClickListener(v -> {
-                startActivity(new Intent(this, MenuActivity.class));
-                finish();
-            });
-
-            return;
-        }
-
-        for (Dish dish : items) {
-
-            int quantity = CartManager.getInstance().getQuantity(dish);
-
-            if (quantity <= 0) {
-                quantity = 1;
-            }
-
-            double itemTotal = dish.getPrice() * quantity;
-            subtotal += itemTotal;
-
-            addOrderRow(
-                    summaryCard,
-                    dish.getName(),
-                    quantity,
-                    dish.getPrice(),
-                    itemTotal
-            );
-
-            try {
-
-                JSONObject item = new JSONObject();
-
-                item.put("product_id", dish.getId());
-                item.put("quantity", quantity);
-
-                orderItems.put(item);
-
-                JSONObject whatsappItem = new JSONObject();
-
-                whatsappItem.put("name", dish.getName());
-                whatsappItem.put("quantity", quantity);
-                whatsappItem.put("price", dish.getPrice());
-                whatsappItem.put("line_total", itemTotal);
-
-                whatsappItems.put(whatsappItem);
-
-            } catch (Exception ignored) {
-            }
-        }
-
-        addDivider(summaryCard);
-
-        addSummaryRow(
-                summaryCard,
-                "Subtotal",
-                formatMoney(subtotal)
-        );
-
-        LinearLayout feeRow = horizontalRow();
-
-        TextView feeLabel = text("Delivery fee", 14, TEXT);
-        deliveryFeeView = text("₦0.00", 14, BURGUNDY);
-
-        feeRow.addView(
-                feeLabel,
-                new LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1
-                )
-        );
-
-        feeRow.addView(deliveryFeeView);
-
-        addTopMargin(summaryCard, feeRow, 10);
-
-        addDivider(summaryCard);
-
-        LinearLayout totalRow = horizontalRow();
-
-        TextView totalLabel = text("Order total", 17, TEXT);
-        totalLabel.setTypeface(null, Typeface.BOLD);
-
-        totalView = text(formatMoney(subtotal), 20, BURGUNDY);
-        totalView.setTypeface(null, Typeface.BOLD);
-
-        totalRow.addView(
-                totalLabel,
-                new LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1
-                )
-        );
-
-        totalRow.addView(totalView);
-        summaryCard.addView(totalRow);
+        orderSummaryCard = card(root);
+        renderOrderSummary();
 
         addSpace(root, 20);
 
@@ -254,34 +148,32 @@ public class CheckoutActivity extends Activity {
 
         addSpace(fulfilmentCard, 8);
 
-        TextView fulfilmentDescription = text(
-                "How would you like to receive your order?",
-                13,
-                MUTED
+        fulfilmentCard.addView(
+                text(
+                        "How would you like to receive your order?",
+                        13,
+                        MUTED
+                )
         );
-
-        fulfilmentCard.addView(fulfilmentDescription);
 
         fulfilmentGroup = new RadioGroup(this);
         fulfilmentGroup.setOrientation(RadioGroup.VERTICAL);
         fulfilmentGroup.setPadding(0, dp(8), 0, dp(4));
 
-        RadioButton deliveryOption = new RadioButton(this);
+        deliveryOption = new RadioButton(this);
         deliveryOption.setId(View.generateViewId());
         deliveryOption.setText("Delivery");
         deliveryOption.setTextSize(15);
         deliveryOption.setTextColor(TEXT);
-
         deliveryOption.setButtonTintList(
                 android.content.res.ColorStateList.valueOf(BURGUNDY)
         );
 
-        RadioButton pickupOption = new RadioButton(this);
+        pickupOption = new RadioButton(this);
         pickupOption.setId(View.generateViewId());
         pickupOption.setText("Pickup");
         pickupOption.setTextSize(15);
         pickupOption.setTextColor(TEXT);
-
         pickupOption.setButtonTintList(
                 android.content.res.ColorStateList.valueOf(BURGUNDY)
         );
@@ -291,9 +183,6 @@ public class CheckoutActivity extends Activity {
 
         fulfilmentCard.addView(fulfilmentGroup);
 
-        deliveryOption.setChecked(true);
-
-        // DELIVERY FIELDS
         deliveryFields = new LinearLayout(this);
         deliveryFields.setOrientation(LinearLayout.VERTICAL);
 
@@ -306,13 +195,7 @@ public class CheckoutActivity extends Activity {
                 BURGUNDY
         );
 
-        deliveryInfo.setPadding(
-                dp(12),
-                dp(12),
-                dp(12),
-                dp(12)
-        );
-
+        deliveryInfo.setPadding(dp(12), dp(12), dp(12), dp(12));
         deliveryInfo.setBackground(
                 rounded(0xfffff5e7, 10, 0xffead7b5)
         );
@@ -334,6 +217,8 @@ public class CheckoutActivity extends Activity {
         );
 
         fulfilmentCard.addView(deliveryFields);
+
+        deliveryOption.setChecked(true);
 
         fulfilmentGroup.setOnCheckedChangeListener(
                 (group, checkedId) -> {
@@ -364,7 +249,6 @@ public class CheckoutActivity extends Activity {
         addSpace(noteCard, 10);
 
         note = new EditText(this);
-
         note.setHint(
                 "Any special instructions for your order? (Optional)"
         );
@@ -376,13 +260,7 @@ public class CheckoutActivity extends Activity {
         note.setMinLines(3);
         note.setMaxLines(5);
 
-        note.setPadding(
-                dp(14),
-                dp(12),
-                dp(14),
-                dp(12)
-        );
-
+        note.setPadding(dp(14), dp(12), dp(14), dp(12));
         note.setBackground(
                 rounded(WHITE, 12, 0xffe5d9d3)
         );
@@ -414,7 +292,6 @@ public class CheckoutActivity extends Activity {
         paymentName.setTypeface(null, Typeface.BOLD);
 
         paymentInfo.addView(paymentName);
-
         paymentInfo.addView(
                 text(
                         "Pay when your order arrives or is collected",
@@ -438,14 +315,12 @@ public class CheckoutActivity extends Activity {
         selected.setTypeface(null, Typeface.BOLD);
 
         paymentRow.addView(selected);
-
         paymentCard.addView(paymentRow);
 
         addSpace(root, 24);
 
-        // PLACE ORDER BUTTON
+        // PLACE ORDER
         placeOrderButton = new Button(this);
-
         placeOrderButton.setText("PLACE ORDER");
         placeOrderButton.setTextColor(WHITE);
         placeOrderButton.setTextSize(16);
@@ -457,10 +332,7 @@ public class CheckoutActivity extends Activity {
         );
 
         placeOrderButton.setPadding(
-                dp(16),
-                dp(15),
-                dp(16),
-                dp(15)
+                dp(16), dp(15), dp(16), dp(15)
         );
 
         root.addView(
@@ -471,9 +343,7 @@ public class CheckoutActivity extends Activity {
                 )
         );
 
-        placeOrderButton.setOnClickListener(
-                v -> placeOrder()
-        );
+        placeOrderButton.setOnClickListener(v -> placeOrder());
 
         addSpace(root, 12);
 
@@ -487,6 +357,399 @@ public class CheckoutActivity extends Activity {
         root.addView(footer);
     }
 
+    // =========================================================
+    // ORDER SUMMARY WITH FOOD IMAGES AND CART CONTROLS
+    // =========================================================
+
+    private void renderOrderSummary() {
+
+        orderSummaryCard.removeAllViews();
+
+        orderSummaryCard.addView(sectionTitle("YOUR ORDER"));
+
+        List<Dish> items =
+                CartManager.getInstance().getUniqueItems();
+
+        orderItems = new JSONArray();
+        whatsappItems = new JSONArray();
+        subtotal = 0;
+
+        if (items == null || items.isEmpty()) {
+
+            orderSummaryCard.addView(
+                    text("Your basket is empty.", 15, MUTED)
+            );
+
+            Button menuButton = styledButton(
+                    "BROWSE MENU",
+                    BURGUNDY
+            );
+
+            addTopMargin(orderSummaryCard, menuButton, 12);
+
+            menuButton.setOnClickListener(v -> {
+                startActivity(
+                        new Intent(this, MenuActivity.class)
+                );
+                finish();
+            });
+
+            return;
+        }
+
+        // CLEAR BASKET BUTTON
+        Button clearButton = styledButton(
+                "CLEAR BASKET",
+                0xff9b243b
+        );
+
+        LinearLayout clearRow = horizontalRow();
+        clearRow.setGravity(Gravity.END);
+        clearRow.addView(clearButton);
+
+        addTopMargin(orderSummaryCard, clearRow, 8);
+
+        clearButton.setOnClickListener(v -> {
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Clear basket?")
+                    .setMessage(
+                            "Remove all selected items from your basket?"
+                    )
+                    .setNegativeButton("CANCEL", null)
+                    .setPositiveButton(
+                            "CLEAR",
+                            (dialog, which) -> {
+
+                                CartManager.getInstance().clear();
+
+                                renderOrderSummary();
+
+                                showMessage("Basket cleared.");
+                            }
+                    )
+                    .show();
+        });
+
+        for (Dish dish : items) {
+
+            int quantity =
+                    CartManager.getInstance().getQuantity(dish);
+
+            if (quantity <= 0) {
+                continue;
+            }
+
+            double itemTotal = dish.getPrice() * quantity;
+            subtotal += itemTotal;
+
+            addOrderRow(
+                    orderSummaryCard,
+                    dish,
+                    quantity,
+                    dish.getPrice(),
+                    itemTotal
+            );
+
+            try {
+
+                JSONObject item = new JSONObject();
+
+                item.put("product_id", dish.getId());
+                item.put("quantity", quantity);
+
+                orderItems.put(item);
+
+                JSONObject whatsappItem = new JSONObject();
+
+                whatsappItem.put("name", dish.getName());
+                whatsappItem.put("quantity", quantity);
+                whatsappItem.put("price", dish.getPrice());
+                whatsappItem.put("line_total", itemTotal);
+
+                whatsappItems.put(whatsappItem);
+
+            } catch (Exception ignored) {
+            }
+        }
+
+        addDivider(orderSummaryCard);
+
+        addSummaryRow(
+                orderSummaryCard,
+                "Subtotal",
+                formatMoney(subtotal)
+        );
+
+        LinearLayout feeRow = horizontalRow();
+
+        TextView feeLabel = text("Delivery fee", 14, TEXT);
+
+        deliveryFeeView = text(
+                isPickup ? "₦0.00" : "To be confirmed",
+                14,
+                BURGUNDY
+        );
+
+        feeRow.addView(
+                feeLabel,
+                new LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1
+                )
+        );
+
+        feeRow.addView(deliveryFeeView);
+
+        addTopMargin(orderSummaryCard, feeRow, 10);
+
+        addDivider(orderSummaryCard);
+
+        LinearLayout totalRow = horizontalRow();
+
+        TextView totalLabel = text("Order total", 17, TEXT);
+        totalLabel.setTypeface(null, Typeface.BOLD);
+
+        totalView = text(formatMoney(subtotal), 20, BURGUNDY);
+        totalView.setTypeface(null, Typeface.BOLD);
+
+        totalRow.addView(
+                totalLabel,
+                new LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1
+                )
+        );
+
+        totalRow.addView(totalView);
+
+        orderSummaryCard.addView(totalRow);
+    }
+
+    private void addOrderRow(
+            LinearLayout parent,
+            Dish dish,
+            int quantity,
+            double price,
+            double itemTotal
+    ) {
+
+        LinearLayout itemContainer = new LinearLayout(this);
+        itemContainer.setOrientation(LinearLayout.VERTICAL);
+        itemContainer.setPadding(0, dp(10), 0, dp(10));
+
+        // TOP ROW: IMAGE + DETAILS + TOTAL
+        LinearLayout row = horizontalRow();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView imageView = new ImageView(this);
+
+        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        imageView.setBackground(
+                rounded(0xffeee4de, 10, 0xffeee4de)
+        );
+
+        imageView.setImageResource(
+                android.R.drawable.ic_menu_gallery
+        );
+
+        LinearLayout.LayoutParams imageParams =
+                new LinearLayout.LayoutParams(
+                        dp(76),
+                        dp(76)
+                );
+
+        imageParams.rightMargin = dp(12);
+
+        row.addView(imageView, imageParams);
+
+        loadDishImage(dish.getImageUrl(), imageView);
+
+        LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+
+        TextView itemName = text(dish.getName(), 15, TEXT);
+        itemName.setTypeface(null, Typeface.BOLD);
+
+        TextView itemPrice = text(
+                formatMoney(price) + " each",
+                12,
+                MUTED
+        );
+
+        TextView quantityText = text(
+                "Quantity: " + quantity,
+                13,
+                BURGUNDY
+        );
+
+        quantityText.setTypeface(null, Typeface.BOLD);
+
+        details.addView(itemName);
+        addSpace(details, 4);
+        details.addView(itemPrice);
+        addSpace(details, 4);
+        details.addView(quantityText);
+
+        row.addView(
+                details,
+                new LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1
+                )
+        );
+
+        TextView amount = text(
+                formatMoney(itemTotal),
+                15,
+                BURGUNDY
+        );
+
+        amount.setTypeface(null, Typeface.BOLD);
+
+        row.addView(amount);
+
+        itemContainer.addView(row);
+
+        // ADD / REMOVE BUTTONS
+        LinearLayout controls = horizontalRow();
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+
+        Button removeButton = styledButton(
+                "− REMOVE",
+                0xff9b243b
+        );
+
+        Button addButton = styledButton(
+                "+ ADD",
+                BURGUNDY
+        );
+
+        LinearLayout.LayoutParams buttonParams =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        dp(42)
+                );
+
+        buttonParams.rightMargin = dp(8);
+
+        controls.addView(removeButton, buttonParams);
+
+        controls.addView(
+                addButton,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        dp(42)
+                )
+        );
+
+        addTopMargin(itemContainer, controls, 10);
+
+        // REMOVE ONE QUANTITY
+        removeButton.setOnClickListener(v -> {
+
+            CartManager.getInstance().remove(dish);
+
+            renderOrderSummary();
+
+            showMessage(
+                    "Removed one " + dish.getName()
+            );
+        });
+
+        // ADD ONE QUANTITY
+        addButton.setOnClickListener(v -> {
+
+            if (!dish.isAvailable()) {
+                showMessage("This item is currently unavailable.");
+                return;
+            }
+
+            CartManager.getInstance().add(dish);
+
+            renderOrderSummary();
+
+            showMessage(
+                    "Added one " + dish.getName()
+            );
+        });
+
+        parent.addView(itemContainer);
+
+        addDivider(parent);
+    }
+
+    // =========================================================
+    // LOAD FOOD IMAGE FROM IMAGE URL
+    // =========================================================
+
+    private void loadDishImage(
+            String imageUrl,
+            ImageView imageView
+    ) {
+
+        if (imageUrl == null || imageUrl.trim().isEmpty()) {
+            return;
+        }
+
+        String url = imageUrl.trim();
+
+        new Thread(() -> {
+
+            HttpURLConnection connection = null;
+
+            try {
+
+                connection = (HttpURLConnection)
+                        new URL(url).openConnection();
+
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setRequestMethod("GET");
+                connection.setInstanceFollowRedirects(true);
+
+                connection.connect();
+
+                int responseCode =
+                        connection.getResponseCode();
+
+                if (responseCode >= 200 &&
+                        responseCode < 300) {
+
+                    Bitmap bitmap = BitmapFactory.decodeStream(
+                            connection.getInputStream()
+                    );
+
+                    if (bitmap != null) {
+
+                        runOnUiThread(() -> {
+
+                            if (!isFinishing()) {
+                                imageView.setImageBitmap(bitmap);
+                            }
+                        });
+                    }
+                }
+
+            } catch (Exception ignored) {
+
+            } finally {
+
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+
+        }).start();
+    }
+
+    // =========================================================
+    // PLACE ORDER - EXISTING ORDER SUBMISSION FLOW
+    // =========================================================
+
     private void placeOrder() {
 
         if (orderItems == null || orderItems.length() == 0) {
@@ -498,19 +761,25 @@ public class CheckoutActivity extends Activity {
 
             JSONObject item = orderItems.optJSONObject(i);
 
-            if (item == null || item.optInt("product_id") <= 0) {
+            if (item == null ||
+                    item.optInt("product_id") <= 0) {
+
                 showMessage(
                         "A menu item is missing its database product ID."
                 );
+
                 return;
             }
         }
 
-        String name = customerName.getText().toString().trim();
+        String name =
+                customerName.getText().toString().trim();
 
-        String customerPhone = phone.getText().toString().trim();
+        String customerPhone =
+                phone.getText().toString().trim();
 
-        String customerEmail = email.getText().toString().trim();
+        String customerEmail =
+                email.getText().toString().trim();
 
         if (name.isEmpty()) {
             customerName.setError("Please enter your full name");
@@ -745,7 +1014,10 @@ public class CheckoutActivity extends Activity {
                                 "Please confirm this order. Thank you!"
                         );
 
-                        openWhatsApp(message.toString(), orderNumber);
+                        openWhatsApp(
+                                message.toString(),
+                                orderNumber
+                        );
                     });
 
                 } catch (Exception e) {
@@ -819,6 +1091,37 @@ public class CheckoutActivity extends Activity {
                     )
                     .show();
         }
+    }
+
+    // =========================================================
+    // UI HELPERS
+    // =========================================================
+
+    private Button styledButton(
+            String label,
+            int backgroundColor
+    ) {
+
+        Button button = new Button(this);
+
+        button.setText(label);
+        button.setTextColor(WHITE);
+        button.setTextSize(12);
+        button.setTypeface(null, Typeface.BOLD);
+        button.setAllCaps(false);
+
+        button.setPadding(
+                dp(10),
+                dp(4),
+                dp(10),
+                dp(4)
+        );
+
+        button.setBackground(
+                rounded(backgroundColor, 10, backgroundColor)
+        );
+
+        return button;
     }
 
     private EditText addInput(
@@ -898,62 +1201,6 @@ public class CheckoutActivity extends Activity {
         row.addView(right);
 
         parent.addView(row);
-    }
-
-    private void addOrderRow(
-            LinearLayout parent,
-            String name,
-            int quantity,
-            double price,
-            double itemTotal
-    ) {
-
-        LinearLayout row = horizontalRow();
-        row.setGravity(Gravity.CENTER_VERTICAL);
-
-        LinearLayout details = new LinearLayout(this);
-        details.setOrientation(LinearLayout.VERTICAL);
-
-        TextView itemName = text(name, 15, TEXT);
-        itemName.setTypeface(null, Typeface.BOLD);
-
-        TextView itemDetails = text(
-                quantity + " × " + formatMoney(price),
-                12,
-                MUTED
-        );
-
-        details.addView(itemName);
-        details.addView(itemDetails);
-
-        TextView amount = text(
-                formatMoney(itemTotal),
-                15,
-                BURGUNDY
-        );
-
-        amount.setTypeface(null, Typeface.BOLD);
-
-        row.addView(
-                details,
-                new LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1
-                )
-        );
-
-        row.addView(amount);
-
-        LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-
-        params.topMargin = dp(12);
-
-        parent.addView(row, params);
     }
 
     private LinearLayout card(LinearLayout parent) {
@@ -1047,8 +1294,8 @@ public class CheckoutActivity extends Activity {
                         dp(1)
                 );
 
-        params.topMargin = dp(16);
-        params.bottomMargin = dp(16);
+        params.topMargin = dp(12);
+        params.bottomMargin = dp(12);
 
         parent.addView(divider, params);
     }
