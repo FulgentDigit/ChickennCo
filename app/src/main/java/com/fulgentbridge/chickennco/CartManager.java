@@ -20,28 +20,86 @@ public class CartManager {
         return instance;
     }
 
-    // Add a dish to the basket
+    // Add an available dish
     public synchronized void add(Dish dish) {
         if (dish != null && dish.isAvailable()) {
             cartItems.add(dish);
         }
     }
 
-    // Get basket items
+    // Get all basket items
     public synchronized List<Dish> getItems() {
         return Collections.unmodifiableList(
                 new ArrayList<>(cartItems)
         );
     }
 
-    // Get total number of items
+    // Get unique dishes for grouped cart display
+    public synchronized List<Dish> getUniqueItems() {
+        ArrayList<Dish> uniqueItems = new ArrayList<>();
+
+        for (Dish dish : cartItems) {
+            boolean exists = false;
+
+            for (Dish existing : uniqueItems) {
+                if (isSameDish(dish, existing)) {
+                    exists = true;
+                    break;
+                }
+            }
+
+            if (!exists) {
+                uniqueItems.add(dish);
+            }
+        }
+
+        return Collections.unmodifiableList(uniqueItems);
+    }
+
+    // Quantity of a specific dish
+    public synchronized int getQuantity(Dish dish) {
+        if (dish == null) {
+            return 0;
+        }
+
+        int quantity = 0;
+
+        for (Dish item : cartItems) {
+            if (isSameDish(item, dish)) {
+                quantity++;
+            }
+        }
+
+        return quantity;
+    }
+
+    // Increase quantity
+    public synchronized void increaseQuantity(Dish dish) {
+        add(dish);
+    }
+
+    // Decrease quantity by one
+    public synchronized void decreaseQuantity(Dish dish) {
+        if (dish == null) {
+            return;
+        }
+
+        for (int i = cartItems.size() - 1; i >= 0; i--) {
+            if (isSameDish(cartItems.get(i), dish)) {
+                cartItems.remove(i);
+                return;
+            }
+        }
+    }
+
+    // Total number of individual items
     public synchronized int getItemCount() {
         return cartItems.size();
     }
 
-    // Calculate basket total
+    // Calculate subtotal
     public synchronized double getTotal() {
-        double total = 0;
+        double total = 0.0;
 
         for (Dish dish : cartItems) {
             total += dish.getPrice();
@@ -50,25 +108,46 @@ public class CartManager {
         return total;
     }
 
-    // Remove item by position
+    // Remove one item at a position
     public synchronized void removeAt(int position) {
         if (position >= 0 && position < cartItems.size()) {
             cartItems.remove(position);
         }
     }
 
-    // Remove a specific dish
+    // Remove all quantities of a specific dish
     public synchronized void remove(Dish dish) {
-        cartItems.remove(dish);
+        if (dish == null) {
+            return;
+        }
+
+        for (int i = cartItems.size() - 1; i >= 0; i--) {
+            if (isSameDish(cartItems.get(i), dish)) {
+                cartItems.remove(i);
+            }
+        }
     }
 
-    // Clear the basket
+    // Clear basket
     public synchronized void clear() {
         cartItems.clear();
     }
 
-    // Check if basket is empty
+    // Basket empty check
     public synchronized boolean isEmpty() {
         return cartItems.isEmpty();
+    }
+
+    // Compare dishes using name and price
+    private boolean isSameDish(Dish first, Dish second) {
+        if (first == null || second == null) {
+            return false;
+        }
+
+        return first.getName().equalsIgnoreCase(second.getName())
+                && Double.compare(
+                        first.getPrice(),
+                        second.getPrice()
+                ) == 0;
     }
 }
