@@ -17,11 +17,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class MusicActivity extends Activity {
 
     LinearLayout list;
     LinearLayout playerPanel;
+
     ProgressBar loading;
 
     TextView nowTitle;
@@ -41,6 +43,8 @@ public class MusicActivity extends Activity {
     final ArrayList<Track> tracks = new ArrayList<>();
 
     int currentIndex = -1;
+    int playbackRequestId = 0;
+
     boolean prepared = false;
     boolean isPreparing = false;
     boolean isSeeking = false;
@@ -53,35 +57,11 @@ public class MusicActivity extends Activity {
     final int DARK = 0xff30252a;
     final int MUTED = 0xff80747a;
 
-    final Runnable progressRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (mediaPlayer != null && prepared) {
-                try {
-                    if (mediaPlayer.isPlaying()) {
-                        int position = mediaPlayer.getCurrentPosition();
-                        int duration = mediaPlayer.getDuration();
-
-                        if (!isSeeking && duration > 0) {
-                            seekBar.setMax(duration);
-                            seekBar.setProgress(position);
-                        }
-
-                        currentTime.setText(formatTime(position));
-                        totalTime.setText(formatTime(duration));
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-
-            handler.postDelayed(this, 500);
-        }
-    };
-
     static class Track {
         int id;
         String title;
         String artist;
+        Button playButton;
 
         Track(int id, String title, String artist) {
             this.id = id;
@@ -89,6 +69,33 @@ public class MusicActivity extends Activity {
             this.artist = artist;
         }
     }
+
+    final Runnable progressRunnable = new Runnable() {
+        @Override
+        public void run() {
+
+            if (mediaPlayer != null && prepared) {
+
+                try {
+
+                    int position = mediaPlayer.getCurrentPosition();
+                    int duration = mediaPlayer.getDuration();
+
+                    if (!isSeeking && duration > 0) {
+                        seekBar.setMax(duration);
+                        seekBar.setProgress(position);
+                    }
+
+                    currentTime.setText(formatTime(position));
+                    totalTime.setText(formatTime(duration));
+
+                } catch (Exception ignored) {
+                }
+            }
+
+            handler.postDelayed(this, 500);
+        }
+    };
 
     @Override
     public void onCreate(Bundle b) {
@@ -246,12 +253,15 @@ public class MusicActivity extends Activity {
 
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
+
         seekBar.setProgressTintList(
                 android.content.res.ColorStateList.valueOf(BURGUNDY)
         );
+
         seekBar.setThumbTintList(
                 android.content.res.ColorStateList.valueOf(GOLD)
         );
+
         seekBar.setProgressBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(0xffeadfe1)
         );
@@ -267,10 +277,9 @@ public class MusicActivity extends Activity {
                             int progress,
                             boolean fromUser
                     ) {
-                        if (fromUser && prepared && mediaPlayer != null) {
-                            currentTime.setText(
-                                    formatTime(progress)
-                            );
+
+                        if (fromUser && prepared) {
+                            currentTime.setText(formatTime(progress));
                         }
                     }
 
@@ -281,6 +290,7 @@ public class MusicActivity extends Activity {
 
                     @Override
                     public void onStopTrackingTouch(SeekBar bar) {
+
                         if (prepared && mediaPlayer != null) {
                             try {
                                 mediaPlayer.seekTo(bar.getProgress());
@@ -310,13 +320,10 @@ public class MusicActivity extends Activity {
         times.addView(currentTime);
 
         Space spacer = new Space(this);
+
         times.addView(
                 spacer,
-                new LinearLayout.LayoutParams(
-                        0,
-                        1,
-                        1
-                )
+                new LinearLayout.LayoutParams(0, 1, 1)
         );
 
         times.addView(totalTime);
@@ -339,13 +346,13 @@ public class MusicActivity extends Activity {
 
         previousButton.setOnClickListener(v -> previousTrack());
         nextButton.setOnClickListener(v -> nextTrack());
-
         playPauseButton.setOnClickListener(v -> togglePlayback());
     }
 
     Button controlButton(String text) {
 
         Button button = new Button(this);
+
         button.setText(text);
         button.setTextSize(19);
         button.setTextColor(BURGUNDY);
@@ -356,12 +363,10 @@ public class MusicActivity extends Activity {
         button.setBackground(round(0xfff3e7e9, 14));
 
         LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        dp(58),
-                        dp(48)
-                );
+                new LinearLayout.LayoutParams(dp(58), dp(48));
 
         params.setMargins(dp(6), 0, dp(6), 0);
+
         button.setLayoutParams(params);
 
         return button;
@@ -400,6 +405,7 @@ public class MusicActivity extends Activity {
                         if (id <= 0) continue;
 
                         String name = item.optString("title", "Track");
+
                         String artist = item.optString(
                                 "artist",
                                 "Chicken & Co. Playlist"
@@ -422,8 +428,7 @@ public class MusicActivity extends Activity {
                     tracks.addAll(loaded);
 
                     for (int i = 0; i < tracks.size(); i++) {
-                        Track track = tracks.get(i);
-                        addTrack(track, i);
+                        addTrack(tracks.get(i), i);
                     }
                 });
 
@@ -434,8 +439,7 @@ public class MusicActivity extends Activity {
                     loading.setVisibility(View.GONE);
 
                     showEmpty(
-                            "Unable to load music.\n"
-                                    + errorMessage(e)
+                            "Unable to load music.\n" + errorMessage(e)
                     );
 
                     Button retry = new Button(this);
@@ -534,6 +538,10 @@ public class MusicActivity extends Activity {
 
         card.addView(play, playParams);
 
+        // Store the actual button reference.
+        // This avoids incorrect child-position calculations.
+        track.playButton = play;
+
         play.setOnClickListener(v -> {
 
             if (currentIndex == index
@@ -555,17 +563,20 @@ public class MusicActivity extends Activity {
 
         currentIndex = index;
 
+        final int requestId = ++playbackRequestId;
+
         Track track = tracks.get(index);
 
         nowTitle.setText(track.title);
         nowArtist.setText(track.artist);
 
         playbackStatus.setText("Connecting to music server...");
+
         playPauseButton.setText("…");
+        playPauseButton.setEnabled(false);
 
         previousButton.setEnabled(false);
         nextButton.setEnabled(false);
-        playPauseButton.setEnabled(false);
 
         prepared = false;
         isPreparing = true;
@@ -593,21 +604,30 @@ public class MusicActivity extends Activity {
                 String url = response.optString("url", "").trim();
 
                 if (url.isEmpty()) {
-                    throw new Exception("Track URL missing from API response.");
+                    throw new Exception(
+                            "Track URL missing from API response."
+                    );
                 }
 
                 if (!url.startsWith("https://")
                         && !url.startsWith("http://")) {
+
                     throw new Exception("Invalid music URL.");
                 }
 
-                runOnUiThread(() -> preparePlayer(url, index));
+                runOnUiThread(() -> {
+
+                    if (requestId != playbackRequestId) return;
+
+                    preparePlayer(url, requestId);
+
+                });
 
             } catch (Exception e) {
 
                 runOnUiThread(() -> {
 
-                    if (currentIndex != index) return;
+                    if (requestId != playbackRequestId) return;
 
                     isPreparing = false;
 
@@ -632,33 +652,34 @@ public class MusicActivity extends Activity {
         }).start();
     }
 
-    void preparePlayer(String url, int index) {
+    void preparePlayer(String url, int requestId) {
 
-        if (isFinishing() || currentIndex != index) return;
+        if (isFinishing()
+                || requestId != playbackRequestId) return;
 
         try {
 
             releasePlayer();
 
-            mediaPlayer = new MediaPlayer();
+            MediaPlayer player = new MediaPlayer();
+            mediaPlayer = player;
 
-            mediaPlayer.setAudioAttributes(
+            player.setAudioAttributes(
                     new AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_MEDIA)
                             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                             .build()
             );
 
-            mediaPlayer.setDataSource(url);
+            player.setOnPreparedListener(mp -> {
 
-            mediaPlayer.setOnPreparedListener(mp -> {
-
-                if (currentIndex != index) return;
-
-                prepared = true;
-                isPreparing = false;
+                if (requestId != playbackRequestId
+                        || mediaPlayer != mp) return;
 
                 try {
+
+                    prepared = true;
+                    isPreparing = false;
 
                     mp.start();
 
@@ -670,37 +691,51 @@ public class MusicActivity extends Activity {
 
                     playbackStatus.setText("Now playing");
 
-                    seekBar.setMax(mp.getDuration());
-                    totalTime.setText(formatTime(mp.getDuration()));
+                    int duration = mp.getDuration();
+
+                    seekBar.setMax(duration);
+                    seekBar.setProgress(0);
+
+                    currentTime.setText("0:00");
+                    totalTime.setText(formatTime(duration));
 
                     updateTrackButtons();
 
                 } catch (Exception e) {
-                    playbackError("Unable to start playback.");
+
+                    playbackError(
+                            "Unable to start playback.",
+                            requestId
+                    );
                 }
             });
 
-            mediaPlayer.setOnCompletionListener(mp -> {
+            player.setOnCompletionListener(mp -> {
 
-                if (currentIndex == index) {
+                if (requestId == playbackRequestId) {
                     nextTrack();
                 }
             });
 
-            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+            player.setOnErrorListener((mp, what, extra) -> {
 
-                if (currentIndex == index) {
-                    playbackError("Unable to play this track. Please try again.");
+                if (requestId == playbackRequestId) {
+
+                    playbackError(
+                            "Unable to play this track. Please try again.",
+                            requestId
+                    );
                 }
 
                 return true;
             });
 
-            mediaPlayer.prepareAsync();
+            player.setDataSource(url);
+            player.prepareAsync();
 
         } catch (Exception e) {
 
-            playbackError(errorMessage(e));
+            playbackError(errorMessage(e), requestId);
         }
     }
 
@@ -736,9 +771,14 @@ public class MusicActivity extends Activity {
                 playbackStatus.setText("Now playing");
             }
 
+            updateTrackButtons();
+
         } catch (Exception e) {
 
-            playbackError("Playback could not continue.");
+            playbackError(
+                    "Playback could not continue.",
+                    playbackRequestId
+            );
         }
     }
 
@@ -768,45 +808,35 @@ public class MusicActivity extends Activity {
 
     void updateTrackButtons() {
 
-        if (currentIndex < 0) return;
-
         for (int i = 0; i < tracks.size(); i++) {
 
-            View child = list.getChildAt(
-                    getTrackCardPosition(i)
-            );
+            Track track = tracks.get(i);
 
-            if (!(child instanceof LinearLayout)) continue;
+            if (track.playButton == null) continue;
 
-            LinearLayout card = (LinearLayout) child;
+            boolean active =
+                    i == currentIndex
+                            && prepared
+                            && mediaPlayer != null;
 
-            if (card.getChildCount() < 3) continue;
+            boolean playing = false;
 
-            View buttonView = card.getChildAt(2);
-
-            if (buttonView instanceof Button) {
-
-                Button button = (Button) buttonView;
-
-                button.setText(
-                        i == currentIndex
-                                && prepared
-                                && mediaPlayer != null
-                                && mediaPlayer.isPlaying()
-                                ? "PAUSE"
-                                : "PLAY"
-                );
+            if (active) {
+                try {
+                    playing = mediaPlayer.isPlaying();
+                } catch (Exception ignored) {
+                }
             }
+
+            track.playButton.setText(
+                    active && playing ? "PAUSE" : "PLAY"
+            );
         }
     }
 
-    int getTrackCardPosition(int index) {
-        // Header and player content are above the track cards.
-        // The track cards are added after the initial header/player views.
-        return index + 5;
-    }
+    void playbackError(String message, int requestId) {
 
-    void playbackError(String message) {
+        if (requestId != playbackRequestId) return;
 
         releasePlayer();
 
@@ -836,16 +866,17 @@ public class MusicActivity extends Activity {
 
         if (mediaPlayer != null) {
 
+            MediaPlayer oldPlayer = mediaPlayer;
+            mediaPlayer = null;
+
             try {
-                mediaPlayer.setOnPreparedListener(null);
-                mediaPlayer.setOnCompletionListener(null);
-                mediaPlayer.setOnErrorListener(null);
-                mediaPlayer.reset();
-                mediaPlayer.release();
+                oldPlayer.setOnPreparedListener(null);
+                oldPlayer.setOnCompletionListener(null);
+                oldPlayer.setOnErrorListener(null);
+                oldPlayer.reset();
+                oldPlayer.release();
             } catch (Exception ignored) {
             }
-
-            mediaPlayer = null;
         }
     }
 
@@ -872,8 +903,10 @@ public class MusicActivity extends Activity {
 
                 TextView text = (TextView) child;
 
-                if (text.getText().toString().startsWith("Unable to load music")
-                        || text.getText().toString().startsWith("No music tracks")) {
+                String value = text.getText().toString();
+
+                if (value.startsWith("Unable to load music")
+                        || value.startsWith("No music tracks")) {
 
                     list.removeView(child);
                 }
@@ -886,10 +919,10 @@ public class MusicActivity extends Activity {
         int seconds = Math.max(0, milliseconds / 1000);
 
         int minutes = seconds / 60;
-        seconds = seconds % 60;
+        seconds %= 60;
 
         return String.format(
-                java.util.Locale.getDefault(),
+                Locale.getDefault(),
                 "%d:%02d",
                 minutes,
                 seconds
@@ -898,8 +931,10 @@ public class MusicActivity extends Activity {
 
     String errorMessage(Exception e) {
 
-        if (e == null || e.getMessage() == null
+        if (e == null
+                || e.getMessage() == null
                 || e.getMessage().trim().isEmpty()) {
+
             return "Please check your internet connection and try again.";
         }
 
@@ -924,6 +959,8 @@ public class MusicActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+
+        playbackRequestId++;
 
         handler.removeCallbacks(progressRunnable);
 
