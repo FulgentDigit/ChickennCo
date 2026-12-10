@@ -30,6 +30,11 @@
             android:name=".MenuActivity"
             android:exported="false" />
 
+        <!-- Shopping Basket -->
+        <activity
+            android:name=".CartActivity"
+            android:exported="false" />
+
         <!-- Restaurant About Screen -->
         <activity
             android:name=".AboutActivity"
