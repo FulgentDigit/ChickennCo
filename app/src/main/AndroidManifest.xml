@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Internet access for API requests, images and online music -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Check network connectivity -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/ic_logo"
+        android:roundIcon="@drawable/ic_logo"
         android:label="Chicken &amp; Co"
-        android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/ChickenCoTheme"
         android:usesCleartextTraffic="false">
 
-        <!-- Homepage -->
+        <!-- Main launcher screen -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -25,48 +28,52 @@
 
         </activity>
 
-        <!-- Native Menu -->
+        <!-- Menu -->
         <activity
             android:name=".MenuActivity"
             android:exported="false" />
 
-        <!-- Shopping Basket -->
+        <!-- Shopping cart -->
         <activity
             android:name=".CartActivity"
             android:exported="false" />
 
-        <!-- Restaurant About Screen -->
+        <!-- Restaurant information -->
         <activity
             android:name=".AboutActivity"
             android:exported="false" />
 
-        <!-- Authentication -->
+        <!-- Customer login -->
         <activity
             android:name=".LoginActivity"
             android:exported="false" />
 
+        <!-- Customer registration -->
         <activity
             android:name=".RegisterActivity"
             android:exported="false" />
 
-        <!-- Ordering and Checkout -->
+        <!-- Checkout -->
         <activity
             android:name=".CheckoutActivity"
             android:exported="false" />
 
+        <!-- Order history -->
         <activity
             android:name=".OrderHistoryActivity"
             android:exported="false" />
 
+        <!-- Order details -->
         <activity
             android:name=".OrderDetailsActivity"
             android:exported="false" />
 
+        <!-- Custom orders -->
         <activity
             android:name=".CustomOrderActivity"
             android:exported="false" />
 
-        <!-- Restaurant Music -->
+        <!-- Online music player -->
         <activity
             android:name=".MusicActivity"
             android:exported="false" />
