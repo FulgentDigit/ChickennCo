@@ -49,31 +49,34 @@ public class AboutActivity extends AppCompatActivity {
     private void buildScreen() {
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.setBackgroundColor(CREAM);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(18, 18, 18, 25);
+        root.setPadding(dp(18), dp(18), dp(18), dp(25));
 
         // HEADER
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(15, 15, 15, 15);
+        header.setPadding(dp(15), dp(15), dp(15), dp(15));
         header.setBackground(background(NAVY, 18));
 
         ImageView logo = new ImageView(this);
-        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setBackground(background(Color.WHITE, 12));
+        logo.setPadding(dp(4), dp(4), dp(4), dp(4));
 
         header.addView(logo, new LinearLayout.LayoutParams(
                 dp(55), dp(55)
         ));
 
-        loadImage("ic_logo.jpg", logo);
+        loadLogo(logo);
 
         LinearLayout brandBox = new LinearLayout(this);
         brandBox.setOrientation(LinearLayout.VERTICAL);
-        brandBox.setPadding(12, 0, 0, 0);
+        brandBox.setPadding(dp(12), 0, 0, 0);
 
         TextView brand = text(
                 "CHICKEN & CO",
@@ -85,17 +88,17 @@ public class AboutActivity extends AppCompatActivity {
                 "IJEBU ODE",
                 12, Color.WHITE, true
         );
-        location.setPadding(0, 5, 0, 0);
+        location.setPadding(0, dp(5), 0, 0);
         brandBox.addView(location);
 
         header.addView(brandBox);
-
         root.addView(header);
 
         // HERO
         ImageView heroImage = new ImageView(this);
         heroImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         heroImage.setBackground(background(ORANGE, 20));
+        heroImage.setClipToOutline(true);
 
         LinearLayout.LayoutParams heroParams =
                 new LinearLayout.LayoutParams(
@@ -119,6 +122,7 @@ public class AboutActivity extends AppCompatActivity {
                         + "meets unforgettable moments.",
                 15, TEXT, false
         );
+
         heroDescription.setPadding(0, dp(10), 0, dp(20));
         root.addView(heroDescription);
 
@@ -132,11 +136,42 @@ public class AboutActivity extends AppCompatActivity {
                         + "bold flavours, satisfying meals and "
                         + "warm hospitality.");
 
-        ImageView storyImage = new ImageView(this);
-        storyImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        // RESTAURANT LOGO REPLACES OLD STORY PICTURE
+        LinearLayout logoCard = new LinearLayout(this);
+        logoCard.setOrientation(LinearLayout.VERTICAL);
+        logoCard.setGravity(Gravity.CENTER);
+        logoCard.setPadding(dp(20), dp(24), dp(20), dp(24));
+        logoCard.setBackground(background(Color.WHITE, 18));
 
-        addImageView(root, storyImage, 190);
-        loadImage("4631-albums-5.jpg", storyImage);
+        ImageView storyLogo = new ImageView(this);
+        storyLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        storyLogo.setAdjustViewBounds(true);
+
+        logoCard.addView(storyLogo,
+                new LinearLayout.LayoutParams(
+                        dp(190),
+                        dp(190)
+                ));
+
+        TextView logoCaption = text(
+                "CHICKEN & CO",
+                17, NAVY, true
+        );
+
+        logoCaption.setGravity(Gravity.CENTER);
+        logoCaption.setPadding(0, dp(12), 0, 0);
+        logoCard.addView(logoCaption);
+
+        LinearLayout.LayoutParams logoCardParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+
+        logoCardParams.setMargins(0, dp(8), 0, dp(15));
+        root.addView(logoCard, logoCardParams);
+
+        loadLogo(storyLogo);
 
         addParagraph(root,
                 "From crispy chicken to tasty burgers, wings "
@@ -176,6 +211,8 @@ public class AboutActivity extends AppCompatActivity {
 
         ImageView missionImage = new ImageView(this);
         missionImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        missionImage.setBackground(background(ORANGE, 16));
+        missionImage.setClipToOutline(true);
 
         addImageView(root, missionImage, 190);
         loadImage("4631-albums-6.jpg", missionImage);
@@ -193,18 +230,24 @@ public class AboutActivity extends AppCompatActivity {
 
         ImageView galleryOne = new ImageView(this);
         galleryOne.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        galleryOne.setBackground(background(ORANGE, 16));
+        galleryOne.setClipToOutline(true);
+
         addImageView(root, galleryOne, 190);
         loadImage("4631-albums-7.jpg", galleryOne);
 
         ImageView galleryTwo = new ImageView(this);
         galleryTwo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        galleryTwo.setBackground(background(ORANGE, 16));
+        galleryTwo.setClipToOutline(true);
+
         addImageView(root, galleryTwo, 190);
         loadImage("4631-albums-1.jpg", galleryTwo);
 
         // VISIT US
         LinearLayout visit = new LinearLayout(this);
         visit.setOrientation(LinearLayout.VERTICAL);
-        visit.setPadding(20, 20, 20, 20);
+        visit.setPadding(dp(20), dp(20), dp(20), dp(20));
         visit.setBackground(background(NAVY, 20));
 
         TextView visitTitle = text(
@@ -219,6 +262,7 @@ public class AboutActivity extends AppCompatActivity {
                         + "Good food is waiting for you.",
                 15, Color.WHITE, false
         );
+
         visitDescription.setPadding(0, dp(12), 0, 0);
         visit.addView(visitDescription);
 
@@ -246,6 +290,48 @@ public class AboutActivity extends AppCompatActivity {
 
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+    // LOAD RESTAURANT LOGO
+    private void loadLogo(ImageView imageView) {
+
+        imageExecutor.execute(() -> {
+
+            Bitmap bitmap = null;
+
+            try {
+                URL url = new URL(
+                        "https://uhd.com.ng/chickennco/upload/about/ic_logo.jpg"
+                );
+
+                HttpURLConnection connection =
+                        (HttpURLConnection) url.openConnection();
+
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                connection.setInstanceFollowRedirects(true);
+                connection.connect();
+
+                try (InputStream input =
+                             connection.getInputStream()) {
+
+                    bitmap = BitmapFactory.decodeStream(input);
+                }
+
+                connection.disconnect();
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            Bitmap finalBitmap = bitmap;
+
+            runOnUiThread(() -> {
+                if (finalBitmap != null && !isFinishing()) {
+                    imageView.setImageBitmap(finalBitmap);
+                }
+            });
+        });
     }
 
     private void addSectionTitle(
@@ -277,17 +363,19 @@ public class AboutActivity extends AppCompatActivity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(16, 16, 16, 16);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
         card.setBackground(background(Color.WHITE, 16));
 
         TextView heading = text(
                 title, 17, ORANGE, true
         );
+
         card.addView(heading);
 
         TextView body = text(
                 description, 14, TEXT, false
         );
+
         body.setPadding(0, dp(8), 0, 0);
         card.addView(body);
 
@@ -351,7 +439,7 @@ public class AboutActivity extends AppCompatActivity {
             Bitmap finalBitmap = bitmap;
 
             runOnUiThread(() -> {
-                if (finalBitmap != null) {
+                if (finalBitmap != null && !isFinishing()) {
                     imageView.setImageBitmap(finalBitmap);
                 }
             });
