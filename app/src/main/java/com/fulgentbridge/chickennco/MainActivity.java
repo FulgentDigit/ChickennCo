@@ -1,5 +1,7 @@
 package com.fulgentbridge.chickennco;
 
+import com.chickennco.app.R;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -244,7 +246,6 @@ public class MainActivity extends Activity {
         basketButton.addView(basketIcon);
         basketButton.addView(basketCount);
 
-        // FIX: OPEN THE REAL CART SCREEN
         basketButton.setOnClickListener(v -> openCart());
 
         brand.addView(basketButton);
@@ -258,7 +259,6 @@ public class MainActivity extends Activity {
         eyebrow.setLetterSpacing(0.12f);
         layout.addView(eyebrow);
 
-        // FIX: UPDATED HOMEPAGE HEADLINE
         TextView headline = txt(
                 "BEST EATERY\nIN IJEBU ODE.",
                 39, WHITE, true);
@@ -306,7 +306,6 @@ public class MainActivity extends Activity {
 
         actions.addView(basketText, bp);
 
-        // FIX: OPEN THE REAL CART SCREEN
         basketText.setOnClickListener(v -> openCart());
 
         TextView bottom = txt(
@@ -979,7 +978,6 @@ public class MainActivity extends Activity {
         addNav(nav, "⌂", "HOME", true, this::scrollToTop);
         addNav(nav, "☰", "MENU", false, this::openMenu);
 
-        // FIX: BOTTOM BASKET OPENS CART ACTIVITY
         addNav(nav, "🛒", "BASKET", false, this::openCart);
 
         addNav(nav, "●", "ABOUT", false, this::openAbout);
