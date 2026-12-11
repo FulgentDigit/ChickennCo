@@ -35,6 +35,11 @@ jobs:
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 secret is missing."
+            exit 1
+          fi
+
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
           test -s "$KEYSTORE_FILE"
 
@@ -47,38 +52,49 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
 
       - name: Install Android SDK packages
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+
           if [ -z "$SDKMANAGER" ]; then
             echo "Android SDK manager was not found."
             exit 1
           fi
+
           yes | "$SDKMANAGER" --licenses || true
+
           "$SDKMANAGER" \
             "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+            "platforms;android-36" \
+            "build-tools;36.0.0"
 
-      - name: Build APK and AAB
+      - name: Grant Gradle wrapper permission
+        run: chmod +x ./gradlew
+
+      - name: Clean project
+        run: ./gradlew clean --no-daemon
+
+      - name: Build Debug APK and Signed Release AAB
+        run: ./gradlew assembleDebug bundleRelease --no-daemon
+
+      - name: Verify Release AAB
         run: |
-          gradle assembleDebug assembleRelease bundleRelease
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+
+          if [ ! -f "$AAB" ]; then
+            echo "Release AAB was not generated."
+            find app/build/outputs -type f || true
+            exit 1
+          fi
+
+          ls -lh "$AAB"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: ChickenCo-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-      - name: Upload Signed Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ChickenCo-Signed-Release-APK
-          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - name: Upload Signed Release AAB
