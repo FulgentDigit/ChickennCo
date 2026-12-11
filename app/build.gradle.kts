@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "com.fulgentbridge.chickennco"
+    namespace = "com.chickennco.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.fulgentbridge.chickennco"
+        applicationId = "com.chickennco.app"
         minSdk = 24
         targetSdk = 36
 
