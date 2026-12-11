@@ -1,5 +1,7 @@
 package com.fulgentbridge.chickennco;
 
+import com.chickennco.app.R;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
