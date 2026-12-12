@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Internet access for API requests, images and online music -->
     <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Check network connectivity -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
@@ -16,66 +13,53 @@
         android:theme="@style/ChickenCoTheme"
         android:usesCleartextTraffic="false">
 
-        <!-- Main launcher screen -->
         <activity
-            android:name=".MainActivity"
+            android:name="com.fulgentbridge.chickennco.MainActivity"
             android:exported="true">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
 
-        <!-- Menu -->
         <activity
-            android:name=".MenuActivity"
+            android:name="com.fulgentbridge.chickennco.MenuActivity"
             android:exported="false" />
 
-        <!-- Shopping cart -->
         <activity
-            android:name=".CartActivity"
+            android:name="com.fulgentbridge.chickennco.CartActivity"
             android:exported="false" />
 
-        <!-- Restaurant information -->
         <activity
-            android:name=".AboutActivity"
+            android:name="com.fulgentbridge.chickennco.AboutActivity"
             android:exported="false" />
 
-        <!-- Customer login -->
         <activity
-            android:name=".LoginActivity"
+            android:name="com.fulgentbridge.chickennco.LoginActivity"
             android:exported="false" />
 
-        <!-- Customer registration -->
         <activity
-            android:name=".RegisterActivity"
+            android:name="com.fulgentbridge.chickennco.RegisterActivity"
             android:exported="false" />
 
-        <!-- Checkout -->
         <activity
-            android:name=".CheckoutActivity"
+            android:name="com.fulgentbridge.chickennco.CheckoutActivity"
             android:exported="false" />
 
-        <!-- Order history -->
         <activity
-            android:name=".OrderHistoryActivity"
+            android:name="com.fulgentbridge.chickennco.OrderHistoryActivity"
             android:exported="false" />
 
-        <!-- Order details -->
         <activity
-            android:name=".OrderDetailsActivity"
+            android:name="com.fulgentbridge.chickennco.OrderDetailsActivity"
             android:exported="false" />
 
-        <!-- Custom orders -->
         <activity
-            android:name=".CustomOrderActivity"
+            android:name="com.fulgentbridge.chickennco.CustomOrderActivity"
             android:exported="false" />
 
-        <!-- Online music player -->
         <activity
-            android:name=".MusicActivity"
+            android:name="com.fulgentbridge.chickennco.MusicActivity"
             android:exported="false" />
 
     </application>
