@@ -1,4 +1,6 @@
-package com.fulgentbridge.chickennco;
+package com.chickennco.app;
+
+import com.chickennco.app.R;
 
 import android.app.Activity;
 import android.app.AlertDialog;

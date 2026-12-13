@@ -1,4 +1,4 @@
-package com.fulgentbridge.chickennco;
+package com.chickennco.app;
 
 import android.app.*;import android.os.*;import android.view.*;import android.widget.*;import org.json.*;
 

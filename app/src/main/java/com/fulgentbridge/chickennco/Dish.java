@@ -1,4 +1,4 @@
-package com.fulgentbridge.chickennco;
+package com.chickennco.app;
 
 public class Dish {
     private final int id;

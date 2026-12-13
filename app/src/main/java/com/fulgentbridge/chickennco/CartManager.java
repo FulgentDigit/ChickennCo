@@ -1,4 +1,4 @@
-package com.fulgentbridge.chickennco;
+package com.chickennco.app;
 
 import java.util.ArrayList;
 import java.util.Collections;
