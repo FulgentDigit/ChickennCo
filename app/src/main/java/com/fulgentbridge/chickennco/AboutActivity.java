@@ -1,4 +1,4 @@
-package com.fulgentbridge.chickennco;
+package com.chickennco.app;
 
 import android.os.Bundle;
 import android.graphics.Bitmap;
