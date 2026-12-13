@@ -13,55 +13,23 @@
         android:theme="@style/ChickenCoTheme"
         android:usesCleartextTraffic="false">
 
-        <activity
-            android:name="com.fulgentbridge.chickennco.MainActivity"
-            android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <activity
-            android:name="com.fulgentbridge.chickennco.MenuActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.CartActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.AboutActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.LoginActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.RegisterActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.CheckoutActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.OrderHistoryActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.OrderDetailsActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.CustomOrderActivity"
-            android:exported="false" />
-
-        <activity
-            android:name="com.fulgentbridge.chickennco.MusicActivity"
-            android:exported="false" />
+        <activity android:name=".MenuActivity" android:exported="false" />
+        <activity android:name=".CartActivity" android:exported="false" />
+        <activity android:name=".AboutActivity" android:exported="false" />
+        <activity android:name=".LoginActivity" android:exported="false" />
+        <activity android:name=".RegisterActivity" android:exported="false" />
+        <activity android:name=".CheckoutActivity" android:exported="false" />
+        <activity android:name=".OrderHistoryActivity" android:exported="false" />
+        <activity android:name=".OrderDetailsActivity" android:exported="false" />
+        <activity android:name=".CustomOrderActivity" android:exported="false" />
+        <activity android:name=".MusicActivity" android:exported="false" />
 
     </application>
-
 </manifest>
