@@ -2,7 +2,6 @@ plugins {
     id("com.android.application")
 }
 
-// Release signing credentials are supplied by GitHub Actions.
 val keystoreFile = System.getenv("KEYSTORE_FILE")
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
 val keyAliasValue = System.getenv("KEY_ALIAS")
@@ -20,12 +19,11 @@ android {
 
     defaultConfig {
         applicationId = "com.chickennco.app"
-
         minSdk = 24
         targetSdk = 36
 
-        versionCode = 5
-        versionName = "1.2"
+        versionCode = 6
+        versionName = "1.3"
 
         testInstrumentationRunner =
             "androidx.test.runner.AndroidJUnitRunner"
@@ -50,16 +48,13 @@ android {
 
         release {
             if (hasReleaseSigning) {
-                signingConfig =
-                    signingConfigs.getByName("release")
+                signingConfig = signingConfigs.getByName("release")
             }
 
             isMinifyEnabled = false
 
             proguardFiles(
-                getDefaultProguardFile(
-                    "proguard-android-optimize.txt"
-                ),
+                getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
