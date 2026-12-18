@@ -30,6 +30,8 @@
         <activity android:name=".OrderDetailsActivity" android:exported="false" />
         <activity android:name=".CustomOrderActivity" android:exported="false" />
         <activity android:name=".MusicActivity" android:exported="false" />
+        <activity android:name=".OwnerDashboardActivity" android:exported="false" />
+        <activity android:name=".CustomerFeaturesActivity" android:exported="false" />
 
     </application>
 </manifest>
