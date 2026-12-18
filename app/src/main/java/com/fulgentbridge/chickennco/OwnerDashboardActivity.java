@@ -1,0 +1,28 @@
+package com.chickennco.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.widget.*;
+import org.json.*;
+
+public class OwnerDashboardActivity extends Activity {
+    private final int BG=Color.rgb(37,2,10), CARD=Color.WHITE, RED=Color.rgb(105,10,29), GOLD=Color.rgb(222,174,91), MUTED=Color.rgb(110,100,100);
+    private String adminToken=""; private LinearLayout root, list; private EditText email,password;
+    private static final String[] STATUSES={"pending","confirmed","preparing","ready","out_for_delivery","completed","cancelled"};
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);showLogin();}
+    private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+    private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
+    private void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(16),dp(18),dp(16),dp(16));root.setBackgroundColor(BG);setContentView(root);TextView h=text(title,23,GOLD,true);h.setPadding(0,0,0,dp(16));root.addView(h);}
+    private void showLogin(){base("CHICKEN & CO · OWNER");email=new EditText(this);email.setSingleLine(true);email.setHint("Owner email");email.setInputType(33);root.addView(email,new LinearLayout.LayoutParams(-1,dp(54)));password=new EditText(this);password.setSingleLine(true);password.setHint("Password");password.setInputType(129);root.addView(password,new LinearLayout.LayoutParams(-1,dp(54)));Button b=new Button(this);b.setText("SIGN IN TO OWNER DASHBOARD");root.addView(b);b.setOnClickListener(v->login());}
+    private void login(){String e=email.getText().toString().trim(),p=password.getText().toString();if(e.isEmpty()||p.isEmpty()){Toast.makeText(this,"Enter email and password",0).show();return;}JSONObject body=new JSONObject();try{body.put("email",e);body.put("password",p);}catch(Exception ignored){} new Thread(()->{try{JSONObject r=ApiClient.request(this,"admin_login.php","POST",body,false);adminToken=r.optString("token");runOnUiThread(this::showDashboard);}catch(Exception ex){runOnUiThread(()->Toast.makeText(this,ex.getMessage(),1).show());}}).start();}
+    private void showDashboard(){base("OWNER DASHBOARD");Button refresh=new Button(this);refresh.setText("REFRESH ORDERS & SALES");root.addView(refresh);refresh.setOnClickListener(v->load());ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(1);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));load();}
+    private void load(){new Thread(()->{try{JSONObject stats=ApiClient.requestWithToken(this,"admin_dashboard.php","GET",null,adminToken);JSONObject orders=ApiClient.requestWithToken(this,"admin_orders.php?limit=60","GET",null,adminToken);runOnUiThread(()->render(stats.optJSONObject("today"),stats,orders.optJSONArray("data")));}catch(Exception e){runOnUiThread(()->Toast.makeText(this,e.getMessage(),1).show());}}).start();}
+    private void render(JSONObject today,JSONObject stats,JSONArray orders){list.removeAllViews();if(today!=null){card("Today's sales: ₦"+today.optString("revenue_today","0")+"\nOrders today: "+today.optString("orders_today","0")+"\nActive orders: "+stats.optString("active_orders","0")+"\nAll orders: "+stats.optString("total_orders","0"));}if(orders==null)return;for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o==null)continue;int id=o.optInt("id");String status=o.optString("order_status","pending");StringBuilder detail=new StringBuilder(o.optString("order_number")).append("\n").append(o.optString("customer_name")).append(" · ").append(o.optString("customer_phone")).append("\n₦").append(o.optString("total_amount")).append(" · ").append(status.replace('_',' '));JSONArray items=o.optJSONArray("items");if(items!=null)for(int j=0;j<items.length();j++){JSONObject it=items.optJSONObject(j);if(it!=null)detail.append("\n• ").append(it.optString("quantity")).append(" × ").append(it.optString("product_name"));}LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackgroundColor(CARD);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);list.addView(c,cp);TextView t=text(detail.toString(),14,RED,true);c.addView(t);Button change=new Button(this);change.setText("UPDATE ORDER STATUS");c.addView(change);change.setOnClickListener(v->chooseStatus(id,status));}}
+    private void card(String s){TextView t=text(s,16,RED,true);t.setPadding(dp(14),dp(14),dp(14),dp(14));t.setBackgroundColor(CARD);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(12);list.addView(t,p);}
+    private void chooseStatus(int id,String current){new AlertDialog.Builder(this).setTitle("Update order #"+id).setSingleChoiceItems(STATUSES,Math.max(0,java.util.Arrays.asList(STATUSES).indexOf(current)),(d,w)->{d.dismiss();update(id,STATUSES[w]);}).setNegativeButton("Cancel",null).show();}
+    private void update(int id,String status){JSONObject b=new JSONObject();try{b.put("order_id",id);b.put("order_status",status);}catch(Exception ignored){}new Thread(()->{try{ApiClient.requestWithToken(this,"admin_order_update.php","POST",b,adminToken);runOnUiThread(()->{Toast.makeText(this,"Order status updated",0).show();load();});}catch(Exception e){runOnUiThread(()->Toast.makeText(this,e.getMessage(),1).show());}}).start();}
+}

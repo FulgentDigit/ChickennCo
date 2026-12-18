@@ -87,6 +87,22 @@ public class CartActivity extends Activity {
         subtitle.setPadding(0, dp(3), 0, 0);
         heading.addView(subtitle);
 
+        TextView rewards = text("REWARDS", 9, GOLD, true);
+        rewards.setGravity(Gravity.CENTER);
+        rewards.setPadding(dp(8), dp(8), dp(8), dp(8));
+        rewards.setBackground(shape(BG, 10));
+        header.addView(rewards);
+        rewards.setOnClickListener(v -> startActivity(
+                new Intent(this, CustomerFeaturesActivity.class)));
+
+        TextView owner = text("OWNER", 10, GOLD, true);
+        owner.setGravity(Gravity.CENTER);
+        owner.setPadding(dp(9), dp(8), dp(9), dp(8));
+        owner.setBackground(shape(BG, 10));
+        header.addView(owner);
+        owner.setOnClickListener(v -> startActivity(
+                new Intent(this, OwnerDashboardActivity.class)));
+
         TextView clear = text("CLEAR", 11, GOLD, true);
         clear.setGravity(Gravity.CENTER);
         clear.setPadding(dp(10), dp(8), dp(10), dp(8));

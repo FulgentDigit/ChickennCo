@@ -174,8 +174,8 @@ public class OrderDetailsActivity extends Activity {
         int orderId = order.optInt("id",
                 order.optInt("order_id", 0));
 
-        String status = order.optString("status", "pending");
-        String date = order.optString("created_at",
+        String status = order.optString("order_status", "pending");
+        String date = order.optString("placed_at",
                 order.optString("order_date", "—"));
 
         double total = order.optDouble("total",

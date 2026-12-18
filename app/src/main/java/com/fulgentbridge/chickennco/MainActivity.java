@@ -1055,6 +1055,7 @@ public class MainActivity extends Activity {
                     "Sign In",
                     "Create Account",
                     "Continue as Guest",
+                    "Owner Dashboard",
                     "Close"
             };
 
@@ -1063,6 +1064,7 @@ public class MainActivity extends Activity {
                     .setItems(options, (dialog, which) -> {
                         if (which == 0) openLogin();
                         else if (which == 1) openRegister();
+                        else if (which == 3) startActivity(new Intent(this, OwnerDashboardActivity.class));
                     })
                     .show();
         } else {
@@ -1070,6 +1072,7 @@ public class MainActivity extends Activity {
                     "My Orders",
                     "Custom Order",
                     "Restaurant Music",
+                    "Owner Dashboard",
                     "Close"
             };
 
@@ -1079,6 +1082,7 @@ public class MainActivity extends Activity {
                         if (which == 0) openOrders();
                         else if (which == 1) openCustomOrder();
                         else if (which == 2) openMusic();
+                        else if (which == 3) startActivity(new Intent(this, OwnerDashboardActivity.class));
                     })
                     .show();
         }

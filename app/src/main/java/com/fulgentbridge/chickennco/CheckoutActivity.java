@@ -35,7 +35,7 @@ public class CheckoutActivity extends Activity {
     private static final int MUTED = 0xff80747a;
     private static final int WHITE = Color.WHITE;
 
-    private static final String WHATSAPP_NUMBER = "2347065214656";
+    private static final String WHATSAPP_NUMBER = "2349137282177";
 
     private EditText customerName, phone, email;
     private EditText address, area, note;

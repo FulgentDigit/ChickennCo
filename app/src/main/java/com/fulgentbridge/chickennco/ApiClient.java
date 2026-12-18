@@ -53,11 +53,13 @@ public final class ApiClient {
     }
 
     public static JSONObject request(
-            Context context,
-            String endpoint,
-            String method,
-            JSONObject body,
-            boolean auth
+            Context context, String endpoint, String method, JSONObject body, boolean auth
+    ) throws Exception {
+        return requestWithToken(context, endpoint, method, body, auth ? token(context) : "");
+    }
+
+    public static JSONObject requestWithToken(
+            Context context, String endpoint, String method, JSONObject body, String bearerToken
     ) throws Exception {
 
         HttpURLConnection conn = null;
@@ -94,15 +96,8 @@ public final class ApiClient {
                 }
             }
 
-            if (auth) {
-                String savedToken = token(context);
-
-                if (!savedToken.isEmpty()) {
-                    conn.setRequestProperty(
-                            "Authorization",
-                            "Bearer " + savedToken
-                    );
-                }
+            if (bearerToken != null && !bearerToken.isEmpty()) {
+                conn.setRequestProperty("Authorization", "Bearer " + bearerToken);
             }
 
             int responseCode = conn.getResponseCode();

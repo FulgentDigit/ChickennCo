@@ -206,9 +206,9 @@ public class MenuActivity extends Activity {
         buildSlidingAlbum();
         buildSearch();
         buildCategories();
+        buildCustomOrder();
         buildMenuHeading();
         buildMenuList();
-        buildCustomOrder();
         buildBasketBar();
         buildBottomNavigation();
         buildFloatingButtons();
@@ -850,6 +850,16 @@ public class MenuActivity extends Activity {
         price.setMaxLines(1);
         card.addView(price);
 
+        TextView favourite = text("☆ SAVE TO FAVOURITES", 9, RED, true);
+        favourite.setGravity(Gravity.CENTER);
+        favourite.setPadding(dp(5), dp(8), dp(5), dp(8));
+        favourite.setBackground(roundBackground(CREAM, 10));
+        LinearLayout.LayoutParams favParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        favParams.topMargin = dp(6);
+        card.addView(favourite, favParams);
+        favourite.setOnClickListener(v -> saveFavourite(dish));
+
         TextView add = text("＋ ADD TO BASKET", 9, WHITE, true);
         add.setGravity(Gravity.CENTER);
         add.setPadding(dp(5), dp(11), dp(5), dp(11));
@@ -1015,6 +1025,28 @@ public class MenuActivity extends Activity {
     // --------------------------------------------------
     // ADD TO BASKET
     // --------------------------------------------------
+
+    private void saveFavourite(Dish dish) {
+        if (ApiClient.token(this).isEmpty()) {
+            Toast.makeText(this, "Sign in to save favourites.", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, LoginActivity.class));
+            return;
+        }
+        try {
+            org.json.JSONObject body = new org.json.JSONObject();
+            body.put("product_id", dish.getId());
+            new Thread(() -> {
+                try {
+                    ApiClient.request(this, "favorites.php", "POST", body, true);
+                    runOnUiThread(() -> Toast.makeText(this, "Saved to favourites.", Toast.LENGTH_SHORT).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        } catch (Exception e) {
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
 
     private void addToBasket(Dish dish) {
 

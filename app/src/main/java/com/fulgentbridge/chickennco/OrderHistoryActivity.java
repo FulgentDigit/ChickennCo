@@ -185,12 +185,12 @@ public class OrderHistoryActivity extends Activity {
                         int id = order.optInt("id",
                                 order.optInt("order_id", 0));
 
-                        String status = order.optString("status", "pending");
+                        String status = order.optString("order_status", "pending");
 
                         double total = order.optDouble("total_amount",
                                 order.optDouble("total", 0));
 
-                        String date = order.optString("created_at",
+                        String date = order.optString("placed_at",
                                 order.optString("order_date", "—"));
 
                         addOrderCard(id, status, total, date);
