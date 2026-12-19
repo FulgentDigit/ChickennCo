@@ -22,6 +22,7 @@ android {
         minSdk = 24
         targetSdk = 36
 
+        // Updated release version
         versionCode = 7
         versionName = "1.4"
 
